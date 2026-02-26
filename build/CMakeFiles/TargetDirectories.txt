@@ -1,0 +1,3 @@
+C:/Users/jackt/OneDrive/Desktop/Projects/Factory-Game/build/CMakeFiles/FactoryGame.dir
+C:/Users/jackt/OneDrive/Desktop/Projects/Factory-Game/build/CMakeFiles/edit_cache.dir
+C:/Users/jackt/OneDrive/Desktop/Projects/Factory-Game/build/CMakeFiles/rebuild_cache.dir
