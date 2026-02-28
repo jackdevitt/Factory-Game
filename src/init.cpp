@@ -1,71 +1,98 @@
-#define SDL_MAIN_USE_CALLBACKS 1  /* use the callbacks instead of main() */
 #include <SDL3/SDL.h>
-#include <SDL3/SDL_main.h>
+#include <iostream>
 
-/* Renderer and window */
-static SDL_Window *window = NULL;
-static SDL_Renderer *renderer = NULL;
+const int WINDOW_WIDTH = 800;
+const int WINDOW_HEIGHT = 600;
+const float PLAYER_SPEED = 300.0f; // pixels per second
 
-/* Flag for keypress */
-static int key_pressed = 0;
-
-/* Startup */
-SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
+int main(int argc, char* argv[])
 {
-    SDL_SetAppMetadata("Example Renderer Clear", "1.0", "com.example.renderer-clear");
-
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
-        SDL_Log("Couldn't initialize SDL: %s", SDL_GetError());
-        return SDL_APP_FAILURE;
+    if (SDL_Init(SDL_INIT_VIDEO) < 0)
+    {
+        std::cout << "SDL could not initialize! SDL_Error: "
+                  << SDL_GetError() << std::endl;
+        return 1;
     }
 
-    if (!SDL_CreateWindowAndRenderer("examples/renderer/clear", 640, 480, SDL_WINDOW_RESIZABLE, &window, &renderer)) {
-        SDL_Log("Couldn't create window/renderer: %s", SDL_GetError());
-        return SDL_APP_FAILURE;
+    SDL_Window* window = SDL_CreateWindow(
+        "SDL3 2D Controller Demo",
+        WINDOW_WIDTH,
+        WINDOW_HEIGHT,
+        0
+    );
+
+    if (!window)
+    {
+        std::cout << "Window could not be created! SDL_Error: "
+                  << SDL_GetError() << std::endl;
+        return 1;
     }
 
-    SDL_SetRenderLogicalPresentation(renderer, 640, 480, SDL_LOGICAL_PRESENTATION_LETTERBOX);
-    return SDL_APP_CONTINUE;
-}
-
-/* Event handling */
-SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
-{
-    if (event->type == SDL_EVENT_QUIT) {
-        return SDL_APP_SUCCESS;  /* exit */
+    SDL_Renderer* renderer = SDL_CreateRenderer(window, nullptr);
+    if (!renderer)
+    {
+        std::cout << "Renderer could not be created! SDL_Error: "
+                  << SDL_GetError() << std::endl;
+        return 1;
     }
 
-    /* If any key is pressed, mark flag */
-    if (event->type == SDL_EVENT_KEY_DOWN) {
-        key_pressed = 1;
+    bool running = true;
+
+    float playerX = WINDOW_WIDTH / 2.0f - 25;
+    float playerY = WINDOW_HEIGHT / 2.0f - 25;
+
+    Uint64 lastTick = SDL_GetTicks();
+
+    while (running)
+    {
+        Uint64 currentTick = SDL_GetTicks();
+        float deltaTime = (currentTick - lastTick) / 1000.0f;
+        lastTick = currentTick;
+
+        SDL_Event event;
+        while (SDL_PollEvent(&event))
+        {
+            if (event.type == SDL_EVENT_QUIT)
+            {
+                running = false;
+            }
+        }
+
+        const bool* keyState = SDL_GetKeyboardState(nullptr);
+
+        if (keyState[SDL_SCANCODE_W] || keyState[SDL_SCANCODE_UP])
+            playerY -= PLAYER_SPEED * deltaTime;
+
+        if (keyState[SDL_SCANCODE_S] || keyState[SDL_SCANCODE_DOWN])
+            playerY += PLAYER_SPEED * deltaTime;
+
+        if (keyState[SDL_SCANCODE_A] || keyState[SDL_SCANCODE_LEFT])
+            playerX -= PLAYER_SPEED * deltaTime;
+
+        if (keyState[SDL_SCANCODE_D] || keyState[SDL_SCANCODE_RIGHT])
+            playerX += PLAYER_SPEED * deltaTime;
+
+        // Clamp player to screen
+        if (playerX < 0) playerX = 0;
+        if (playerY < 0) playerY = 0;
+        if (playerX > WINDOW_WIDTH - 50) playerX = WINDOW_WIDTH - 50;
+        if (playerY > WINDOW_HEIGHT - 50) playerY = WINDOW_HEIGHT - 50;
+
+        // Clear screen
+        SDL_SetRenderDrawColor(renderer, 30, 30, 40, 255);
+        SDL_RenderClear(renderer);
+
+        // Draw player
+        SDL_FRect playerRect = { playerX, playerY, 50, 50 };
+        SDL_SetRenderDrawColor(renderer, 200, 60, 60, 255);
+        SDL_RenderFillRect(renderer, &playerRect);
+
+        SDL_RenderPresent(renderer);
     }
 
-    return SDL_APP_CONTINUE;
-}
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
 
-/* Per-frame update */
-SDL_AppResult SDL_AppIterate(void *appstate)
-{
-    if (key_pressed) {
-        /* Solid red background */
-        SDL_SetRenderDrawColorFloat(renderer, 1.0f, 0.0f, 0.0f, SDL_ALPHA_OPAQUE_FLOAT);
-    } else {
-        /* Original smooth fading color */
-        const double now = ((double)SDL_GetTicks()) / 1000.0;
-        const float red   = (float)(0.5 + 0.5 * SDL_sin(now));
-        const float green = (float)(0.5 + 0.5 * SDL_sin(now + SDL_PI_D * 2 / 3));
-        const float blue  = (float)(0.5 + 0.5 * SDL_sin(now + SDL_PI_D * 4 / 3));
-        SDL_SetRenderDrawColorFloat(renderer, red, green, blue, SDL_ALPHA_OPAQUE_FLOAT);
-    }
-
-    SDL_RenderClear(renderer);
-    SDL_RenderPresent(renderer);
-
-    return SDL_APP_CONTINUE;
-}
-
-/* Shutdown */
-void SDL_AppQuit(void *appstate, SDL_AppResult result)
-{
-    /* SDL cleans up automatically */
+    return 0;
 }
