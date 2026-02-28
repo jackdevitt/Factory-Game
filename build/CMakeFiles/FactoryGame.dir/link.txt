@@ -1,3 +1,0 @@
-"C:\Program Files\CMake\bin\cmake.exe" -E rm -f CMakeFiles\FactoryGame.dir/objects.a
-C:\msys64\ucrt64\bin\ar.exe qc CMakeFiles\FactoryGame.dir/objects.a @CMakeFiles\FactoryGame.dir\objects1.rsp
-C:\msys64\ucrt64\bin\c++.exe -Wl,--whole-archive CMakeFiles\FactoryGame.dir/objects.a -Wl,--no-whole-archive -o C:\Users\jackt\OneDrive\Desktop\Projects\Factory-Game\output\FactoryGame.exe -Wl,--out-implib,libFactoryGame.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles\FactoryGame.dir\linkLibs.rsp
