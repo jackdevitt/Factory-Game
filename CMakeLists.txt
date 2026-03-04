@@ -26,6 +26,13 @@ include_directories(${SDL3_INCLUDE_DIRS})
 # === Build executable ===
 add_executable(FactoryGame ${SOURCES})
 
+# Copy images folder to the output directory after building
+add_custom_command(TARGET FactoryGame POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+    "${CMAKE_SOURCE_DIR}/images"           # Source images folder
+    "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/images"  # Destination in output/
+)
+
 # Link SDL3 static + required Windows system libs
 target_link_libraries(FactoryGame
     ${SDL3_LIBRARIES}

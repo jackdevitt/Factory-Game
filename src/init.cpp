@@ -1,5 +1,7 @@
 #include <SDL3/SDL.h>
 #include <iostream>
+#include <memory>
+#include "Sprite.h"
 
 const int WINDOW_WIDTH = 800;
 const int WINDOW_HEIGHT = 600;
@@ -38,8 +40,9 @@ int main(int argc, char* argv[])
 
     bool running = true;
 
-    float playerX = WINDOW_WIDTH / 2.0f - 25;
-    float playerY = WINDOW_HEIGHT / 2.0f - 25;
+    std::unique_ptr<Sprite> player = std::make_unique<Sprite>(renderer, "Man");
+    player -> xPos = WINDOW_WIDTH / 2.0f - 25;
+    player -> yPos = WINDOW_HEIGHT / 2.0f - 25;
 
     Uint64 lastTick = SDL_GetTicks();
 
@@ -61,31 +64,26 @@ int main(int argc, char* argv[])
         const bool* keyState = SDL_GetKeyboardState(nullptr);
 
         if (keyState[SDL_SCANCODE_W] || keyState[SDL_SCANCODE_UP])
-            playerY -= PLAYER_SPEED * deltaTime;
+            player -> yPos -= PLAYER_SPEED * deltaTime;
 
         if (keyState[SDL_SCANCODE_S] || keyState[SDL_SCANCODE_DOWN])
-            playerY += PLAYER_SPEED * deltaTime;
+            player -> yPos += PLAYER_SPEED * deltaTime;
 
         if (keyState[SDL_SCANCODE_A] || keyState[SDL_SCANCODE_LEFT])
-            playerX -= PLAYER_SPEED * deltaTime;
+            player -> xPos -= PLAYER_SPEED * deltaTime;
 
         if (keyState[SDL_SCANCODE_D] || keyState[SDL_SCANCODE_RIGHT])
-            playerX += PLAYER_SPEED * deltaTime;
+            player -> xPos += PLAYER_SPEED * deltaTime;
 
-        // Clamp player to screen
-        if (playerX < 0) playerX = 0;
-        if (playerY < 0) playerY = 0;
-        if (playerX > WINDOW_WIDTH - 50) playerX = WINDOW_WIDTH - 50;
-        if (playerY > WINDOW_HEIGHT - 50) playerY = WINDOW_HEIGHT - 50;
+        if (player -> xPos < 0) {player -> xPos = 0;}
+        if (player -> yPos < 0) {player -> yPos = 0;}
+        if (player -> xPos > WINDOW_WIDTH - 50) {player -> xPos = WINDOW_WIDTH - 50;}
+        if (player -> yPos > WINDOW_HEIGHT - 50) {player -> yPos = WINDOW_HEIGHT - 50;}
 
-        // Clear screen
         SDL_SetRenderDrawColor(renderer, 30, 30, 40, 255);
         SDL_RenderClear(renderer);
 
-        // Draw player
-        SDL_FRect playerRect = { playerX, playerY, 50, 50 };
-        SDL_SetRenderDrawColor(renderer, 200, 60, 60, 255);
-        SDL_RenderFillRect(renderer, &playerRect);
+        player -> draw(renderer);
 
         SDL_RenderPresent(renderer);
     }
