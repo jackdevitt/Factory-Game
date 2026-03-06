@@ -27,11 +27,18 @@ SDL_Texture* initImage(SDL_Renderer* renderer, const std::string& file, float* w
 }
 
 
-Sprite::Sprite(SDL_Renderer* renderer, const std::string& file) {
+Sprite::Sprite(SDL_Renderer* renderer, const std::string& file, int frameCount, int framePerRow, float widthPerFrame, float heightPerFrame, float frameDuration) {
     texture = initImage(renderer, file, &width, &height);
     if (!texture) {
         std::cerr << "Failed to initialize sprite: " << file << std::endl;
     }
+
+    this->frameCount = frameCount;
+    this->framePerRow = framePerRow;
+    this->framePerCol = framePerCol;
+    this->widthPerFrame = widthPerFrame;
+    this->heightPerFrame = heightPerFrame;
+    this->frameDuration = 1.0f/frameDuration;
 }
 
 Sprite::~Sprite() {
@@ -40,12 +47,32 @@ Sprite::~Sprite() {
     }
 }
 
-void Sprite::draw(SDL_Renderer* renderer) const {
+void Sprite::draw(SDL_Renderer* renderer, float deltaTime, int playerXMovement, int playerYMovement) {
     if (!texture) {
         std::cout << "Null texture error";
         return;
     }
 
-    SDL_FRect rect {xPos, yPos, width, height};
-    SDL_RenderTexture(renderer, texture, nullptr, &rect);
+    if (playerXMovement != 0 || playerYMovement != 0) {
+        animationTimer += deltaTime;
+        if (animationTimer >= frameDuration) {
+            animationTimer -= frameDuration;
+            frameIndex++;
+            frameIndex = frameIndex % frameCount;
+        }
+    } else {
+        frameIndex = 0;
+    }
+
+    if (playerXMovement != 0) {
+        if (playerXMovement == -1) {
+            flip = SDL_FLIP_HORIZONTAL;
+        } else {
+            flip = SDL_FLIP_NONE;
+        }
+    }
+
+    SDL_FRect rect {xPos, yPos, widthPerFrame, heightPerFrame};
+    SDL_FRect frameRect {(float)((frameIndex % framePerRow) * widthPerFrame), (float)((frameIndex / framePerRow) * heightPerFrame), widthPerFrame, heightPerFrame};
+    SDL_RenderTextureRotated(renderer, texture, &frameRect, &rect, 0.0, nullptr, flip);
 }

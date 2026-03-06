@@ -3,8 +3,6 @@
 #include <memory>
 #include "Sprite.h"
 
-const int WINDOW_WIDTH = 800;
-const int WINDOW_HEIGHT = 600;
 const float PLAYER_SPEED = 300.0f; // pixels per second
 
 int main(int argc, char* argv[])
@@ -16,11 +14,12 @@ int main(int argc, char* argv[])
         return 1;
     }
 
+    int WINDOW_WIDTH;
+    int WINDOW_HEIGHT;
     SDL_Window* window = SDL_CreateWindow(
-        "SDL3 2D Controller Demo",
-        WINDOW_WIDTH,
-        WINDOW_HEIGHT,
-        0
+        "Factory Game",
+        0, 0,
+        SDL_WINDOW_FULLSCREEN
     );
 
     if (!window)
@@ -30,7 +29,23 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    SDL_Renderer* renderer = SDL_CreateRenderer(window, nullptr);
+    SDL_GetWindowSizeInPixels(window, &WINDOW_WIDTH, &WINDOW_HEIGHT);
+
+    SDL_PropertiesID props = SDL_CreateProperties();
+
+    SDL_SetPointerProperty(
+        props,
+        SDL_PROP_RENDERER_CREATE_WINDOW_POINTER,
+        window
+    );
+
+    SDL_SetBooleanProperty(
+        props,
+        SDL_PROP_RENDERER_CREATE_PRESENT_VSYNC_NUMBER,
+        true
+    );
+
+    SDL_Renderer* renderer = SDL_CreateRendererWithProperties(props);
     if (!renderer)
     {
         std::cout << "Renderer could not be created! SDL_Error: "
@@ -39,8 +54,12 @@ int main(int argc, char* argv[])
     }
 
     bool running = true;
+    int playerYMovement = 0;
+    bool playerYMoved = false;
+    int playerXMovement = 0;
+    bool playerXMoved = false;
 
-    std::unique_ptr<Sprite> player = std::make_unique<Sprite>(renderer, "Man");
+    std::unique_ptr<Sprite> player = std::make_unique<Sprite>(renderer, "Man", 2, 2, 204.0f, 246.0f, 8.0f);
     player -> xPos = WINDOW_WIDTH / 2.0f - 25;
     player -> yPos = WINDOW_HEIGHT / 2.0f - 25;
 
@@ -63,27 +82,53 @@ int main(int argc, char* argv[])
 
         const bool* keyState = SDL_GetKeyboardState(nullptr);
 
-        if (keyState[SDL_SCANCODE_W] || keyState[SDL_SCANCODE_UP])
+        playerXMoved = false;
+        playerYMoved = false;
+
+        if (keyState[SDL_SCANCODE_W] || keyState[SDL_SCANCODE_UP]) {
             player -> yPos -= PLAYER_SPEED * deltaTime;
+            playerYMovement = 1;
+            playerYMoved = true;
+        }
 
-        if (keyState[SDL_SCANCODE_S] || keyState[SDL_SCANCODE_DOWN])
-            player -> yPos += PLAYER_SPEED * deltaTime;
+        if (keyState[SDL_SCANCODE_S] || keyState[SDL_SCANCODE_DOWN]) {
+            if (!playerYMoved) {
+                player -> yPos += PLAYER_SPEED * deltaTime;
+                playerYMovement = -1;
+                playerYMoved = true;
+            }
+        }
 
-        if (keyState[SDL_SCANCODE_A] || keyState[SDL_SCANCODE_LEFT])
+        if (keyState[SDL_SCANCODE_A] || keyState[SDL_SCANCODE_LEFT]) {
             player -> xPos -= PLAYER_SPEED * deltaTime;
+            playerXMovement = -1;
+            playerXMoved = true;
+        }
 
-        if (keyState[SDL_SCANCODE_D] || keyState[SDL_SCANCODE_RIGHT])
-            player -> xPos += PLAYER_SPEED * deltaTime;
+        if (keyState[SDL_SCANCODE_D] || keyState[SDL_SCANCODE_RIGHT]) {
+            if (!playerXMoved) {
+                player -> xPos += PLAYER_SPEED * deltaTime;
+                playerXMovement = 1;
+                playerXMoved = true;
+            }
+        }
+
+        if (!playerXMoved) {
+            playerXMovement = 0;
+        }
+        if (!playerYMoved) {
+            playerYMovement = 0;
+        }
 
         if (player -> xPos < 0) {player -> xPos = 0;}
         if (player -> yPos < 0) {player -> yPos = 0;}
-        if (player -> xPos > WINDOW_WIDTH - 50) {player -> xPos = WINDOW_WIDTH - 50;}
-        if (player -> yPos > WINDOW_HEIGHT - 50) {player -> yPos = WINDOW_HEIGHT - 50;}
+        if (player -> xPos > WINDOW_WIDTH - player -> widthPerFrame) {player -> xPos = WINDOW_WIDTH - player -> widthPerFrame;}
+        if (player -> yPos > WINDOW_HEIGHT - player -> heightPerFrame) {player -> yPos = WINDOW_HEIGHT - player -> heightPerFrame;}
 
         SDL_SetRenderDrawColor(renderer, 30, 30, 40, 255);
         SDL_RenderClear(renderer);
 
-        player -> draw(renderer);
+        player -> draw(renderer, deltaTime, playerXMovement, playerYMovement);
 
         SDL_RenderPresent(renderer);
     }
