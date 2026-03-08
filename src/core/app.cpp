@@ -1,0 +1,63 @@
+// File: src/core/app.cpp
+// Purpose: SDL initialization and shutdown routines.
+
+#include "core/app.h"
+
+#include "assets/asset_manager.h"
+#include "core/config.h"
+#include "world/map.h"
+
+// Purpose: Initialize SDL, create the window/renderer, and load game content.
+// Params: app - app state to initialize.
+// Returns: true when initialization succeeds, false otherwise.
+bool init(App& app) {
+    // Start SDL video subsystem.
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        SDL_Log("Failed to initialize SDL: %s", SDL_GetError());
+        return false;
+    }
+
+    // Create the main window.
+    app.window = SDL_CreateWindow("2.5D Factory Builder Prototype", WINDOW_WIDTH, WINDOW_HEIGHT, 0);
+    if (!app.window) {
+        SDL_Log("Failed to create window: %s", SDL_GetError());
+        return false;
+    }
+
+    // Create the renderer used for all drawing.
+    app.renderer = SDL_CreateRenderer(app.window, nullptr);
+    if (!app.renderer) {
+        SDL_Log("Failed to create renderer: %s", SDL_GetError());
+        return false;
+    }
+
+    // Load textures and other assets.
+    if (!loadAssets(app)) {
+        return false;
+    }
+
+    // Build the initial tile map.
+    createMap(app.map);
+    return true;
+}
+
+// Purpose: Release resources and shut down SDL.
+// Params: app - app state to release.
+void cleanup(App& app) {
+    // Free textures and game assets.
+    unloadAssets(app);
+
+    // Release SDL renderer and window.
+    if (app.renderer) {
+        SDL_DestroyRenderer(app.renderer);
+        app.renderer = nullptr;
+    }
+
+    if (app.window) {
+        SDL_DestroyWindow(app.window);
+        app.window = nullptr;
+    }
+
+    // Shut down SDL systems.
+    SDL_Quit();
+}

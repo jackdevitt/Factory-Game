@@ -1,6 +1,27 @@
-# super cool game yipeeee
+# Factory Game
 
-## This allegedly will build
+A small SDL3 prototype focused on isometric movement and rendering.
+
+## Project structure
+- `src/`: Game code split into core, systems, rendering, entities, math, world, and assets.
+- `images/`: Sprite sheets and other art assets used at runtime.
+- `include/`: SDL3 headers (and any other third-party headers).
+- `lib/`: SDL3 libraries and CMake package files.
+- `build/`: CMake build output directory (generated).
+- `output/`: Final executable output directory (generated).
+- `.vscode/`: Editor settings and tasks.
+- `.github/`: Repo automation and workflow files.
+
+### src/ layout
+- `src/core/`: App state and configuration constants.
+- `src/assets/`: Asset loading/unloading ownership.
+- `src/render/`: Sprite sheet helpers and the renderer.
+- `src/systems/`: Input, movement, and animation systems.
+- `src/entities/`: Player state and entity helpers.
+- `src/world/`: Map data and generation.
+- `src/math/`: Isometric math utilities.
+
+## Build steps
 Remove-Item -Recurse -Force build
 cmake -S . -B build -G "MinGW Makefiles"
 cmake --build build
