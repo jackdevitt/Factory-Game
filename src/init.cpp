@@ -14,9 +14,36 @@ const int MAP_COLS = 20;
 
 const float PLAYER_SPEED = 220.0f;
 
-// Tile size for isometric rendering
 const float TILE_WIDTH = 64.0f;
 const float TILE_HEIGHT = 32.0f;
+
+const int PLAYER_FRAME_COUNT = 2;
+const float PLAYER_ANIMATION_SPEED = 4.0f;
+
+// Final on-screen sprite height.
+// Width is calculated automatically from the selected sheet aspect ratio.
+const float PLAYER_DRAW_HEIGHT = 80.0f;
+
+// ----------------------------------------------------
+// Facing direction
+// ----------------------------------------------------
+enum class FacingDirection {
+    Down,
+    Up,
+    Side
+};
+
+// ----------------------------------------------------
+// Sprite sheet data
+// ----------------------------------------------------
+struct SpriteSheet {
+    SDL_Texture* texture = nullptr;
+    int textureWidth = 0;
+    int textureHeight = 0;
+    int frameCount = 2;
+    int frameWidth = 0;
+    int frameHeight = 0;
+};
 
 // ----------------------------------------------------
 // App state
@@ -24,13 +51,23 @@ const float TILE_HEIGHT = 32.0f;
 struct App {
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
+
+    SpriteSheet sideSheet;
+    SpriteSheet upSheet;
+    SpriteSheet downSheet;
+
     bool running = true;
 
-    // Player world position (in cartesian world space)
     float playerWorldX = 5.0f;
     float playerWorldY = 5.0f;
 
-    // Simple tile map heights/types
+    bool playerMoving = false;
+    bool facingRight = true;
+    FacingDirection facingDirection = FacingDirection::Down;
+
+    int currentFrame = 0;
+    float animationTimer = 0.0f;
+
     std::vector<std::vector<int>> map;
 };
 
@@ -43,6 +80,9 @@ void update(App& app, float deltaTime);
 void render(App& app);
 void cleanup(App& app);
 
+bool loadSpriteSheet(SDL_Renderer* renderer, const char* path, int frameCount, SpriteSheet& outSheet);
+void destroySpriteSheet(SpriteSheet& sheet);
+
 SDL_FPoint worldToScreen(float worldX, float worldY, float cameraX, float cameraY);
 void drawFilledDiamond(SDL_Renderer* renderer, float centerX, float centerY, float width, float height);
 void createMap(App& app);
@@ -51,6 +91,9 @@ void createMap(App& app);
 // Main
 // ----------------------------------------------------
 int main(int argc, char* argv[]) {
+    (void)argc;
+    (void)argv;
+
     App app;
 
     if (!init(app)) {
@@ -102,13 +145,25 @@ bool init(App& app) {
         return false;
     }
 
-    createMap(app);
+    if (!loadSpriteSheet(app.renderer, "images/Man.bmp", PLAYER_FRAME_COUNT, app.sideSheet)) {
+        return false;
+    }
 
+    if (!loadSpriteSheet(app.renderer, "images/Man_up.bmp", PLAYER_FRAME_COUNT, app.upSheet)) {
+        return false;
+    }
+
+    if (!loadSpriteSheet(app.renderer, "images/Man_down.bmp", PLAYER_FRAME_COUNT, app.downSheet)) {
+        return false;
+    }
+
+    createMap(app);
     return true;
 }
 
 // ----------------------------------------------------
 // Input
+// WASD = true screen-space North/South/East/West
 // ----------------------------------------------------
 void handleInput(App& app, float deltaTime) {
     const bool* keys = SDL_GetKeyboardState(nullptr);
@@ -122,6 +177,26 @@ void handleInput(App& app, float deltaTime) {
     if (keys[SDL_SCANCODE_D]) screenMoveX += 1.0f;
 
     float length = std::sqrt(screenMoveX * screenMoveX + screenMoveY * screenMoveY);
+    app.playerMoving = (length > 0.0f);
+
+    if (app.playerMoving) {
+        if (std::fabs(screenMoveY) > std::fabs(screenMoveX)) {
+            if (screenMoveY < 0.0f) {
+                app.facingDirection = FacingDirection::Up;
+            } else if (screenMoveY > 0.0f) {
+                app.facingDirection = FacingDirection::Down;
+            }
+        } else {
+            app.facingDirection = FacingDirection::Side;
+
+            if (screenMoveX < 0.0f) {
+                app.facingRight = false;
+            } else if (screenMoveX > 0.0f) {
+                app.facingRight = true;
+            }
+        }
+    }
+
     if (length > 0.0f) {
         screenMoveX /= length;
         screenMoveY /= length;
@@ -145,13 +220,23 @@ void handleInput(App& app, float deltaTime) {
 // Update
 // ----------------------------------------------------
 void update(App& app, float deltaTime) {
-    (void)deltaTime;
-
-    // Clamp player within map bounds
     if (app.playerWorldX < 0.0f) app.playerWorldX = 0.0f;
     if (app.playerWorldY < 0.0f) app.playerWorldY = 0.0f;
-    if (app.playerWorldX > MAP_COLS - 1) app.playerWorldX = MAP_COLS - 1;
-    if (app.playerWorldY > MAP_ROWS - 1) app.playerWorldY = MAP_ROWS - 1;
+    if (app.playerWorldX > MAP_COLS - 1) app.playerWorldX = static_cast<float>(MAP_COLS - 1);
+    if (app.playerWorldY > MAP_ROWS - 1) app.playerWorldY = static_cast<float>(MAP_ROWS - 1);
+
+    if (app.playerMoving) {
+        app.animationTimer += deltaTime;
+
+        const float frameDuration = 1.0f / PLAYER_ANIMATION_SPEED;
+        if (app.animationTimer >= frameDuration) {
+            app.animationTimer -= frameDuration;
+            app.currentFrame = (app.currentFrame + 1) % PLAYER_FRAME_COUNT;
+        }
+    } else {
+        app.currentFrame = 0;
+        app.animationTimer = 0.0f;
+    }
 }
 
 // ----------------------------------------------------
@@ -161,11 +246,9 @@ void render(App& app) {
     SDL_SetRenderDrawColor(app.renderer, 18, 18, 24, 255);
     SDL_RenderClear(app.renderer);
 
-    // Camera follows player, so player stays centered
-    float cameraX = app.playerWorldX;
-    float cameraY = app.playerWorldY;
+    const float cameraX = app.playerWorldX;
+    const float cameraY = app.playerWorldY;
 
-    // Draw map
     for (int row = 0; row < MAP_ROWS; ++row) {
         for (int col = 0; col < MAP_COLS; ++col) {
             SDL_FPoint screenPos = worldToScreen(
@@ -175,8 +258,8 @@ void render(App& app) {
                 cameraY
             );
 
-            float centerX = screenPos.x + WINDOW_WIDTH / 2.0f;
-            float centerY = screenPos.y + WINDOW_HEIGHT / 2.0f;
+            const float centerX = screenPos.x + WINDOW_WIDTH / 2.0f;
+            const float centerY = screenPos.y + WINDOW_HEIGHT / 2.0f;
 
             int tileType = app.map[row][col];
 
@@ -190,7 +273,6 @@ void render(App& app) {
 
             drawFilledDiamond(app.renderer, centerX, centerY, TILE_WIDTH, TILE_HEIGHT);
 
-            // Outline
             SDL_SetRenderDrawColor(app.renderer, 25, 25, 30, 255);
             SDL_FPoint points[5] = {
                 {centerX, centerY - TILE_HEIGHT / 2.0f},
@@ -203,15 +285,51 @@ void render(App& app) {
         }
     }
 
-    // Draw player locked to center of screen
-    SDL_FRect playerRect;
-    playerRect.w = 24.0f;
-    playerRect.h = 40.0f;
-    playerRect.x = WINDOW_WIDTH / 2.0f - playerRect.w / 2.0f;
-    playerRect.y = WINDOW_HEIGHT / 2.0f - playerRect.h / 2.0f - 20.0f;
+    const SpriteSheet* currentSheet = nullptr;
+    SDL_FlipMode flip = SDL_FLIP_NONE;
 
-    SDL_SetRenderDrawColor(app.renderer, 220, 40, 40, 255);
-    SDL_RenderFillRect(app.renderer, &playerRect);
+    switch (app.facingDirection) {
+        case FacingDirection::Up:
+            currentSheet = &app.upSheet;
+            break;
+
+        case FacingDirection::Down:
+            currentSheet = &app.downSheet;
+            break;
+
+        case FacingDirection::Side:
+            currentSheet = &app.sideSheet;
+            flip = app.facingRight ? SDL_FLIP_NONE : SDL_FLIP_HORIZONTAL;
+            break;
+    }
+
+    if (currentSheet && currentSheet->texture) {
+        SDL_FRect srcRect;
+        srcRect.x = static_cast<float>(app.currentFrame * currentSheet->frameWidth);
+        srcRect.y = 0.0f;
+        srcRect.w = static_cast<float>(currentSheet->frameWidth);
+        srcRect.h = static_cast<float>(currentSheet->frameHeight);
+
+        const float aspect = static_cast<float>(currentSheet->frameWidth) /
+                             static_cast<float>(currentSheet->frameHeight);
+
+        SDL_FRect dstRect;
+        dstRect.h = PLAYER_DRAW_HEIGHT;
+        dstRect.w = PLAYER_DRAW_HEIGHT * aspect;
+
+        dstRect.x = WINDOW_WIDTH / 2.0f - dstRect.w / 2.0f;
+        dstRect.y = WINDOW_HEIGHT / 2.0f - dstRect.h + 20.0f;
+
+        SDL_RenderTextureRotated(
+            app.renderer,
+            currentSheet->texture,
+            &srcRect,
+            &dstRect,
+            0.0,
+            nullptr,
+            flip
+        );
+    }
 
     SDL_RenderPresent(app.renderer);
 }
@@ -220,6 +338,10 @@ void render(App& app) {
 // Cleanup
 // ----------------------------------------------------
 void cleanup(App& app) {
+    destroySpriteSheet(app.sideSheet);
+    destroySpriteSheet(app.upSheet);
+    destroySpriteSheet(app.downSheet);
+
     if (app.renderer) {
         SDL_DestroyRenderer(app.renderer);
         app.renderer = nullptr;
@@ -236,12 +358,47 @@ void cleanup(App& app) {
 // ----------------------------------------------------
 // Helpers
 // ----------------------------------------------------
-SDL_FPoint worldToScreen(float worldX, float worldY, float cameraX, float cameraY) {
-    // Convert world position to camera-relative position
-    float relX = worldX - cameraX;
-    float relY = worldY - cameraY;
+bool loadSpriteSheet(SDL_Renderer* renderer, const char* path, int frameCount, SpriteSheet& outSheet) {
+    SDL_Surface* surface = SDL_LoadBMP(path);
+    if (!surface) {
+        SDL_Log("Failed to load BMP %s: %s", path, SDL_GetError());
+        return false;
+    }
 
-    // Isometric transform
+    outSheet.textureWidth = surface->w;
+    outSheet.textureHeight = surface->h;
+    outSheet.frameCount = frameCount;
+    outSheet.frameWidth = surface->w / frameCount;
+    outSheet.frameHeight = surface->h;
+
+    outSheet.texture = SDL_CreateTextureFromSurface(renderer, surface);
+    SDL_DestroySurface(surface);
+
+    if (!outSheet.texture) {
+        SDL_Log("Failed to create texture %s: %s", path, SDL_GetError());
+        return false;
+    }
+
+    return true;
+}
+
+void destroySpriteSheet(SpriteSheet& sheet) {
+    if (sheet.texture) {
+        SDL_DestroyTexture(sheet.texture);
+        sheet.texture = nullptr;
+    }
+
+    sheet.textureWidth = 0;
+    sheet.textureHeight = 0;
+    sheet.frameCount = 0;
+    sheet.frameWidth = 0;
+    sheet.frameHeight = 0;
+}
+
+SDL_FPoint worldToScreen(float worldX, float worldY, float cameraX, float cameraY) {
+    const float relX = worldX - cameraX;
+    const float relY = worldY - cameraY;
+
     SDL_FPoint point;
     point.x = (relX - relY) * (TILE_WIDTH / 2.0f);
     point.y = (relX + relY) * (TILE_HEIGHT / 2.0f);
@@ -249,17 +406,17 @@ SDL_FPoint worldToScreen(float worldX, float worldY, float cameraX, float camera
 }
 
 void drawFilledDiamond(SDL_Renderer* renderer, float centerX, float centerY, float width, float height) {
-    float halfW = width / 2.0f;
-    float halfH = height / 2.0f;
+    const float halfW = width / 2.0f;
+    const float halfH = height / 2.0f;
 
     for (int y = static_cast<int>(-halfH); y <= static_cast<int>(halfH); ++y) {
-        float t = 1.0f - std::fabs(static_cast<float>(y)) / halfH;
-        float lineHalfWidth = halfW * t;
+        const float t = 1.0f - std::fabs(static_cast<float>(y)) / halfH;
+        const float lineHalfWidth = halfW * t;
 
         SDL_RenderLine(
             renderer,
-            centerX - lineHalfWidth, centerY + y,
-            centerX + lineHalfWidth, centerY + y
+            centerX - lineHalfWidth, centerY + static_cast<float>(y),
+            centerX + lineHalfWidth, centerY + static_cast<float>(y)
         );
     }
 }
