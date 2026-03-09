@@ -23,6 +23,7 @@ bool init(App& app) {
         SDL_Log("Failed to create window: %s", SDL_GetError());
         return false;
     }
+    SDL_GetWindowSize(app.window, &WINDOW_WIDTH, &WINDOW_WIDTH);
 
     // Create the renderer used for all drawing.
     app.renderer = SDL_CreateRenderer(app.window, nullptr);

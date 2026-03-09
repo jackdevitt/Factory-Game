@@ -2,6 +2,7 @@
 // Purpose: Application entry point and main loop.
 
 #include "core/app.h"
+#include "core/config.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -39,6 +40,10 @@ int main(int argc, char* argv[]) {
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_EVENT_QUIT) {
                 app.running = false;
+            }
+            if (event.type == SDL_EVENT_WINDOW_RESIZED) {
+                WINDOW_WIDTH = event.window.data1;
+                WINDOW_HEIGHT = event.window.data2;
             }
         }
 

@@ -3,8 +3,8 @@
 
 #pragma once
 
-inline constexpr int WINDOW_WIDTH = 1920;
-inline constexpr int WINDOW_HEIGHT = 1200;
+inline int WINDOW_WIDTH = 0;
+inline int WINDOW_HEIGHT = 0;
 
 inline constexpr int MAP_ROWS = 20;
 inline constexpr int MAP_COLS = 20;
