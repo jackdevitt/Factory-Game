@@ -4,45 +4,44 @@ project(FactoryGame)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# === Output folder ===
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
+
 # === Include paths ===
 include_directories(${CMAKE_SOURCE_DIR}/include)
 include_directories(${CMAKE_SOURCE_DIR}/src)
 
-# === Auto-detect all .cpp files ===
+# === Source files ===
 file(GLOB_RECURSE SOURCES "${CMAKE_SOURCE_DIR}/src/*.cpp")
-if(NOT SOURCES)
-    message(FATAL_ERROR "No source files found in src/")
-endif()
 
-# === Output folder ===
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
+# === SDL3 ===
+set(SDL3_INCLUDE_DIR "${CMAKE_SOURCE_DIR}/include")
+set(SDL3_LIBRARY "${CMAKE_SOURCE_DIR}/lib/libSDL3.a")
 
-# === SDL3 Static ===
-# Make sure you point to the folder containing SDL3 headers and libSDL3.a
-set(SDL3_INCLUDE_DIRS "${CMAKE_SOURCE_DIR}/include")
-set(SDL3_LIBRARIES "${CMAKE_SOURCE_DIR}/lib/libSDL3.a")
-
-include_directories(${SDL3_INCLUDE_DIRS})
+include_directories(${SDL3_INCLUDE_DIR})
 
 # === Build executable ===
 add_executable(FactoryGame ${SOURCES})
 
-# Link SDL3 static + required Windows system libs
+# === Link libraries ===
 target_link_libraries(FactoryGame
-    ${SDL3_LIBRARIES}
-    winmm      # Timer
-    imm32      # IME / keyboard input
-    setupapi   # Device enumeration
-    version    # Version info functions
-    user32     # Windows GUI
-    gdi32      # Graphics
-    shell32    # Shell utilities
-    ole32      # COM objects
+    ${SDL3_LIBRARY}
+    winmm
+    imm32
+    setupapi
+    version
+    user32
+    gdi32
+    shell32
+    ole32
 )
 
-# Optional: Copy SDL3.dll if you ever switch back to shared SDL3
-# add_custom_command(TARGET FactoryGame POST_BUILD
-#     COMMAND ${CMAKE_COMMAND} -E copy_if_different
-#     "${CMAKE_SOURCE_DIR}/lib/SDL3.dll"
-#     $<TARGET_FILE_DIR:FactoryGame>
-# )
+# === Copy assets (runs every build) ===
+add_custom_target(copy_assets ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        ${CMAKE_SOURCE_DIR}/images
+        ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/images
+    COMMENT "Copying assets..."
+)
+
+add_dependencies(FactoryGame copy_assets)
