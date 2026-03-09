@@ -18,7 +18,7 @@ bool init(App& app) {
     }
 
     // Create the main window.
-    app.window = SDL_CreateWindow("2.5D Factory Builder Prototype", WINDOW_WIDTH, WINDOW_HEIGHT, 0);
+    app.window = SDL_CreateWindow("2.5D Factory Builder Prototype", WINDOW_WIDTH, WINDOW_HEIGHT, SDL_WINDOW_FULLSCREEN);
     if (!app.window) {
         SDL_Log("Failed to create window: %s", SDL_GetError());
         return false;
