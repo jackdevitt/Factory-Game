@@ -12,15 +12,15 @@
 // Returns: true when all assets load successfully, false otherwise.
 bool loadAssets(App& app) {
     // Load player sprite sheets for each facing direction.
-    if (!loadSpriteSheet(app.renderer, "images/Man.bmp", PLAYER_FRAME_COUNT, app.sideSheet)) {
+    if (!loadSpriteSheet(app.renderer, "images/Man.png", PLAYER_FRAME_COUNT, app.sideSheet)) {
         return false;
     }
 
-    if (!loadSpriteSheet(app.renderer, "images/Man_up.bmp", PLAYER_FRAME_COUNT, app.upSheet)) {
+    if (!loadSpriteSheet(app.renderer, "images/Man_up.png", PLAYER_FRAME_COUNT, app.upSheet)) {
         return false;
     }
 
-    if (!loadSpriteSheet(app.renderer, "images/Man_down.bmp", PLAYER_FRAME_COUNT, app.downSheet)) {
+    if (!loadSpriteSheet(app.renderer, "images/Man_down.png", PLAYER_FRAME_COUNT, app.downSheet)) {
         return false;
     }
 

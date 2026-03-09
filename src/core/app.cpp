@@ -1,6 +1,8 @@
 // File: src/core/app.cpp
 // Purpose: SDL initialization and shutdown routines.
 
+#include <SDL3/SDL_image.h>
+
 #include "core/app.h"
 
 #include "assets/asset_manager.h"

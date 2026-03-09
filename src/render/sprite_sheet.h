@@ -8,8 +8,8 @@
 // Purpose: Metadata for a sprite sheet texture and frame sizing.
 struct SpriteSheet {
     SDL_Texture* texture = nullptr;
-    int textureWidth = 0;
-    int textureHeight = 0;
+    float textureWidth = 0;
+    float textureHeight = 0;
     int frameCount = 2;
     int frameWidth = 0;
     int frameHeight = 0;

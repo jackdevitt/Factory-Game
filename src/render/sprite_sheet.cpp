@@ -1,6 +1,7 @@
 // File: src/render/sprite_sheet.cpp
 // Purpose: Sprite sheet loading and teardown helpers.
 
+#include <SDL3/SDL_image.h>
 #include "render/sprite_sheet.h"
 
 // Purpose: Load a BMP sprite sheet and compute frame metadata.
@@ -8,23 +9,22 @@
 //         frameCount - number of frames in the strip; outSheet - output metadata.
 // Returns: true when loading succeeds, false otherwise.
 bool loadSpriteSheet(SDL_Renderer* renderer, const char* path, int frameCount, SpriteSheet& outSheet) {
-    // Load bitmap from disk.
-    SDL_Surface* surface = SDL_LoadBMP(path);
-    if (!surface) {
-        SDL_Log("Failed to load BMP %s: %s", path, SDL_GetError());
+
+    // Upload texture directly to GPU.
+    outSheet.texture = IMG_LoadTexture(renderer, path);
+
+    if (!outSheet.texture) {
+        SDL_Log("Failed to load texture %s: %s", path, SDL_GetError());
         return false;
     }
 
-    // Derive frame dimensions from the source surface.
-    outSheet.textureWidth = surface->w;
-    outSheet.textureHeight = surface->h;
-    outSheet.frameCount = frameCount;
-    outSheet.frameWidth = surface->w / frameCount;
-    outSheet.frameHeight = surface->h;
+    //Get dimensions of image
+    SDL_GetTextureSize(outSheet.texture, &outSheet.textureWidth, &outSheet.textureHeight);
 
-    // Create a GPU texture and release the CPU surface.
-    outSheet.texture = SDL_CreateTextureFromSurface(renderer, surface);
-    SDL_DestroySurface(surface);
+    // Derive frame dimensions from the source surface.
+    outSheet.frameCount = frameCount;
+    outSheet.frameWidth = outSheet.textureWidth / frameCount;
+    outSheet.frameHeight = outSheet.textureHeight;
 
     if (!outSheet.texture) {
         SDL_Log("Failed to create texture %s: %s", path, SDL_GetError());
