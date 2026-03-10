@@ -5,6 +5,7 @@
 
 #include "core/config.h"
 #include "math/iso_math.h"
+#include "sprite_sheet_struct.h"
 
 #include <cmath>
 
@@ -82,17 +83,21 @@ void render(App& app) {
     const SpriteSheet* currentSheet = nullptr;
     SDL_FlipMode flip = SDL_FLIP_NONE;
 
+    SpriteSheet playerUp = app.sprites["Man_up.png"];
+    SpriteSheet playerSide = app.sprites["Man.png"];
+    SpriteSheet playerDown = app.sprites["Man_down.png"];
+
     switch (app.player.facingDirection) {
         case FacingDirection::Up:
-            currentSheet = &app.upSheet;
+            currentSheet = &playerUp;
             break;
 
         case FacingDirection::Down:
-            currentSheet = &app.downSheet;
+            currentSheet = &playerDown;
             break;
 
         case FacingDirection::Side:
-            currentSheet = &app.sideSheet;
+            currentSheet = &playerSide;
             flip = app.player.facingRight ? SDL_FLIP_NONE : SDL_FLIP_HORIZONTAL;
             break;
     }

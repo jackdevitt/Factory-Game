@@ -8,15 +8,17 @@
 #include "entities/player.h"
 #include "render/sprite_sheet.h"
 #include "world/map.h"
+#include "sprite_sheet_struct.h"
+
+#include <unordered_map>
+#include <string>
 
 // Purpose: Holds long-lived SDL handles and game state.
 struct App {
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
 
-    SpriteSheet sideSheet;
-    SpriteSheet upSheet;
-    SpriteSheet downSheet;
+    std::unordered_map<std::string, SpriteSheet> sprites = {};
 
     bool running = true;
 

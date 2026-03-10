@@ -4,16 +4,7 @@
 #pragma once
 
 #include <SDL3/SDL.h>
-
-// Purpose: Metadata for a sprite sheet texture and frame sizing.
-struct SpriteSheet {
-    SDL_Texture* texture = nullptr;
-    float textureWidth = 0;
-    float textureHeight = 0;
-    int frameCount = 2;
-    int frameWidth = 0;
-    int frameHeight = 0;
-};
+#include "sprite_sheet_struct.h"
 
 // Purpose: Load a BMP sprite sheet and compute frame metadata.
 // Params: renderer - SDL renderer used to create textures; path - BMP file path;

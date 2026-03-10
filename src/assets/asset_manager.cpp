@@ -7,21 +7,25 @@
 #include "core/config.h"
 #include "render/sprite_sheet.h"
 
+#include <string>
+#include <unordered_map>
+
+std::unordered_map<std::string, int> spriteSheetsToLoad = {
+    {"Man.png", PLAYER_FRAME_COUNT}, 
+    {"Man_up.png", PLAYER_FRAME_COUNT}, 
+    {"Man_down.png", PLAYER_FRAME_COUNT},
+};
+
 // Purpose: Load textures and other assets needed by the app.
 // Params: app - app state that owns asset storage.
 // Returns: true when all assets load successfully, false otherwise.
 bool loadAssets(App& app) {
     // Load player sprite sheets for each facing direction.
-    if (!loadSpriteSheet(app.renderer, "images/Man.png", PLAYER_FRAME_COUNT, app.sideSheet)) {
-        return false;
-    }
 
-    if (!loadSpriteSheet(app.renderer, "images/Man_up.png", PLAYER_FRAME_COUNT, app.upSheet)) {
-        return false;
-    }
-
-    if (!loadSpriteSheet(app.renderer, "images/Man_down.png", PLAYER_FRAME_COUNT, app.downSheet)) {
-        return false;
+    for (auto const& pair : spriteSheetsToLoad) {
+        if (!loadSpriteSheet(app.renderer, ("images/" + pair.first).c_str(), pair.second, app.sprites[pair.first])) {
+            return false;
+        }
     }
 
     return true;
@@ -31,7 +35,7 @@ bool loadAssets(App& app) {
 // Params: app - app state that owns asset storage.
 void unloadAssets(App& app) {
     // Free sprite sheet textures.
-    destroySpriteSheet(app.sideSheet);
-    destroySpriteSheet(app.upSheet);
-    destroySpriteSheet(app.downSheet);
+    for (auto& pair : app.sprites) {
+        destroySpriteSheet(pair.second);
+    }
 }
