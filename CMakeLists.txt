@@ -18,8 +18,6 @@ file(GLOB_RECURSE SOURCES "${CMAKE_SOURCE_DIR}/src/*.cpp")
 set(SDL3_INCLUDE_DIR "${CMAKE_SOURCE_DIR}/include")
 set(SDL3_LIBRARY "${CMAKE_SOURCE_DIR}/lib/libSDL3.a")
 set(SDL3_IMAGE_LIBRARY "${CMAKE_SOURCE_DIR}/lib/libSDL3_image.a")
-set(LIB_PNG "${CMAKE_SOURCE_DIR/lib/libpng.a}")
-set(LIB_Z "${CMAKE_SOURCE_DIR}/lib/libz.a")
 
 include_directories(${SDL3_INCLUDE_DIR})
 
@@ -30,8 +28,6 @@ add_executable(FactoryGame ${SOURCES})
 target_link_libraries(FactoryGame
     ${SDL3_IMAGE_LIBRARY}
     ${SDL3_LIBRARY}
-    ${LIB_PNG}
-    ${LIB_Z}
     winmm
     imm32
     setupapi
