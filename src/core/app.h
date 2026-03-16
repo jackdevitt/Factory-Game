@@ -13,6 +13,28 @@
 #include <unordered_map>
 #include <string>
 
+enum class LevelTransitionPhase {
+    None,
+    FadeOut,
+    FadeIn
+};
+
+enum class LevelEntrySide {
+    Unknown,
+    Left,
+    Right,
+    Up,
+    Down
+};
+
+struct LevelTransition {
+    LevelTransitionPhase phase = LevelTransitionPhase::None;
+    float timer = 0.0f;
+    float duration = 0.35f;
+    std::string targetLevelId;
+    LevelEntrySide entrySide = LevelEntrySide::Unknown;
+};
+
 // Purpose: Holds long-lived SDL handles and game state.
 struct App {
     SDL_Window* window = nullptr;
@@ -24,6 +46,8 @@ struct App {
 
     Player player;
     Map map;
+    LevelTransition transition;
+    bool wasInExitZone = false;
 };
 
 // Purpose: Initialize SDL, core systems, and game state.

@@ -6,6 +6,7 @@
 #include "core/app.h"
 #include "core/config.h"
 #include "render/sprite_sheet.h"
+#include "world/map.h"
 
 #include <string>
 #include <unordered_map>
@@ -16,6 +17,16 @@ std::unordered_map<std::string, int> spriteSheetsToLoad = {
     {"Man_down.png", PLAYER_FRAME_COUNT},
 };
 
+static bool loadSpriteIfNeeded(App& app, const std::string& spriteKey, int frameCount) {
+    auto existing = app.sprites.find(spriteKey);
+    if (existing != app.sprites.end() && existing->second.texture) {
+        return true;
+    }
+
+    SpriteSheet& sheet = app.sprites[spriteKey];
+    return loadSpriteSheet(app.renderer, ("images/" + spriteKey).c_str(), frameCount, sheet);
+}
+
 // Purpose: Load textures and other assets needed by the app.
 // Params: app - app state that owns asset storage.
 // Returns: true when all assets load successfully, false otherwise.
@@ -23,7 +34,21 @@ bool loadAssets(App& app) {
     // Load player sprite sheets for each facing direction.
 
     for (auto const& pair : spriteSheetsToLoad) {
-        if (!loadSpriteSheet(app.renderer, ("images/" + pair.first).c_str(), pair.second, app.sprites[pair.first])) {
+        if (!loadSpriteIfNeeded(app, pair.first, pair.second)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+// Purpose: Load assets needed by the current map (terrain, props, etc.).
+// Params: app - app state that owns asset storage; map - map with item definitions.
+// Returns: true when all assets load successfully, false otherwise.
+bool loadMapAssets(App& app, const Map& map) {
+    for (const auto& pair : map.itemDefs) {
+        const ItemDef& def = pair.second;
+        if (!loadSpriteIfNeeded(app, def.spriteKey, def.frameCount)) {
             return false;
         }
     }

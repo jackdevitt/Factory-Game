@@ -7,7 +7,9 @@
 #include "math/iso_math.h"
 #include "sprite_sheet_struct.h"
 
+#include <algorithm>
 #include <cmath>
+#include <vector>
 
 // Purpose: Draw a filled isometric diamond tile.
 // Params: renderer - SDL renderer; centerX/centerY - screen center;
@@ -40,6 +42,18 @@ void render(App& app) {
     const float cameraX = app.player.worldX;
     const float cameraY = app.player.worldY;
 
+    const bool hasRowExitZone = app.map.exitZoneStartRow >= 0 &&
+        app.map.exitZoneEndRow >= app.map.exitZoneStartRow;
+    const bool hasColExitZone = app.map.exitZoneStartCol >= 0;
+    const bool hasExitZone = !app.map.exitTargetLevelId.empty() && (hasRowExitZone || hasColExitZone);
+    const bool useRowExitZone = hasRowExitZone;
+    const int exitEndCol = (app.map.exitZoneEndCol >= app.map.exitZoneStartCol)
+        ? app.map.exitZoneEndCol
+        : MAP_COLS - 1;
+    const int exitEndRow = (app.map.exitZoneEndRow >= app.map.exitZoneStartRow)
+        ? app.map.exitZoneEndRow
+        : MAP_ROWS - 1;
+
     // Draw the isometric tile map.
     for (int row = 0; row < MAP_ROWS; ++row) {
         for (int col = 0; col < MAP_COLS; ++col) {
@@ -54,9 +68,25 @@ void render(App& app) {
             const float centerY = screenPos.y + WINDOW_HEIGHT / 2.0f;
 
             int tileType = app.map.tiles[row][col];
+            bool isExitTile = false;
+            if (hasExitZone) {
+                if (useRowExitZone) {
+                    isExitTile = row >= app.map.exitZoneStartRow && row <= exitEndRow;
+                } else if (hasColExitZone) {
+                    isExitTile = col >= app.map.exitZoneStartCol && col <= exitEndCol;
+                }
+            }
 
-            // Color tiles by type.
-            if (tileType == 0) {
+            // Color tiles by type, with an exit highlight when present.
+            if (isExitTile) {
+                SDL_SetRenderDrawColor(
+                    app.renderer,
+                    app.map.exitZoneColor.r,
+                    app.map.exitZoneColor.g,
+                    app.map.exitZoneColor.b,
+                    app.map.exitZoneColor.a
+                );
+            } else if (tileType == 0) {
                 SDL_SetRenderDrawColor(app.renderer, 70, 70, 85, 255);
             } else if (tileType == 1) {
                 SDL_SetRenderDrawColor(app.renderer, 90, 110, 140, 255);
@@ -76,6 +106,70 @@ void render(App& app) {
                 {centerX, centerY - TILE_HEIGHT / 2.0f}
             };
             SDL_RenderLines(app.renderer, points, 5);
+        }
+    }
+
+    if (!app.map.items.empty()) {
+        std::vector<const ItemInstance*> sortedItems;
+        sortedItems.reserve(app.map.items.size());
+        for (const auto& item : app.map.items) {
+            sortedItems.push_back(&item);
+        }
+
+        // Sort props by depth so they render back-to-front.
+        std::sort(sortedItems.begin(), sortedItems.end(), [](const ItemInstance* a, const ItemInstance* b) {
+            const int depthA = a->tileX + a->tileY;
+            const int depthB = b->tileX + b->tileY;
+            if (depthA != depthB) {
+                return depthA < depthB;
+            }
+            return a->tileY < b->tileY;
+        });
+
+        for (const ItemInstance* item : sortedItems) {
+            auto defIt = app.map.itemDefs.find(item->defId);
+            if (defIt == app.map.itemDefs.end()) {
+                continue;
+            }
+            const ItemDef& def = defIt->second;
+
+            auto spriteIt = app.sprites.find(def.spriteKey);
+            if (spriteIt == app.sprites.end() || !spriteIt->second.texture) {
+                continue;
+            }
+            const SpriteSheet& sheet = spriteIt->second;
+
+            int frameIndex = 0;
+            if (sheet.frameCount > 0) {
+                frameIndex = item->variant % sheet.frameCount;
+                if (frameIndex < 0) {
+                    frameIndex += sheet.frameCount;
+                }
+            }
+
+            SDL_FRect srcRect;
+            srcRect.x = static_cast<float>(frameIndex * sheet.frameWidth);
+            srcRect.y = 0.0f;
+            srcRect.w = static_cast<float>(sheet.frameWidth);
+            srcRect.h = static_cast<float>(sheet.frameHeight);
+
+            SDL_FPoint screenPos = worldToScreen(
+                static_cast<float>(item->tileX),
+                static_cast<float>(item->tileY),
+                cameraX,
+                cameraY
+            );
+
+            const float baseX = screenPos.x + WINDOW_WIDTH / 2.0f + def.drawOffsetPx.x;
+            const float baseY = screenPos.y + WINDOW_HEIGHT / 2.0f + def.drawOffsetPx.y;
+
+            SDL_FRect dstRect;
+            dstRect.w = static_cast<float>(sheet.frameWidth);
+            dstRect.h = static_cast<float>(sheet.frameHeight);
+            dstRect.x = baseX - dstRect.w / 2.0f;
+            dstRect.y = baseY - dstRect.h;
+
+            SDL_RenderTexture(app.renderer, sheet.texture, &srcRect, &dstRect);
         }
     }
 
@@ -129,6 +223,24 @@ void render(App& app) {
             nullptr,
             flip
         );
+    }
+
+    float fadeAlpha = 0.0f;
+    if (app.transition.phase == LevelTransitionPhase::FadeOut && app.transition.duration > 0.0f) {
+        fadeAlpha = app.transition.timer / app.transition.duration;
+    } else if (app.transition.phase == LevelTransitionPhase::FadeIn && app.transition.duration > 0.0f) {
+        fadeAlpha = 1.0f - (app.transition.timer / app.transition.duration);
+    }
+    fadeAlpha = std::clamp(fadeAlpha, 0.0f, 1.0f);
+
+    if (fadeAlpha > 0.0f) {
+        SDL_SetRenderDrawBlendMode(app.renderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(app.renderer, 0, 0, 0, static_cast<Uint8>(fadeAlpha * 255.0f));
+
+        SDL_FRect screenRect = {0.0f, 0.0f, static_cast<float>(WINDOW_WIDTH), static_cast<float>(WINDOW_HEIGHT)};
+        SDL_RenderFillRect(app.renderer, &screenRect);
+
+        SDL_SetRenderDrawBlendMode(app.renderer, SDL_BLENDMODE_NONE);
     }
 
     // Present the frame.

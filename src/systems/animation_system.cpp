@@ -5,12 +5,15 @@
 
 #include "core/config.h"
 #include "entities/player.h"
+#include "systems/level_system.h"
 
 // Purpose: Update player bounds and animation timers.
 // Params: app - app state to update; deltaTime - frame delta in seconds.
 void update(App& app, float deltaTime) {
     // Keep the player within map bounds.
     clampPlayerToMap(app.player, MAP_COLS, MAP_ROWS);
+
+    updateLevelTransitions(app, deltaTime);
 
     if (app.player.moving) {
         // Advance animation frames while moving.

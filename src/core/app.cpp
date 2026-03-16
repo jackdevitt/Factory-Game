@@ -7,7 +7,7 @@
 
 #include "assets/asset_manager.h"
 #include "core/config.h"
-#include "world/map.h"
+#include "levels/level_registry.h"
 
 // Purpose: Initialize SDL, create the window/renderer, and load game content.
 // Params: app - app state to initialize.
@@ -34,13 +34,23 @@ bool init(App& app) {
         return false;
     }
 
+    // Build the initial level layout.
+    const LevelDefinition& level = getDefaultLevel();
+    level.build(app.map);
+    app.player.worldX = app.map.playerSpawn.x;
+    app.player.worldY = app.map.playerSpawn.y;
+    app.player.moving = false;
+    resetPlayerAnimation(app.player);
+
     // Load textures and other assets.
     if (!loadAssets(app)) {
         return false;
     }
 
-    // Build the initial tile map.
-    createMap(app.map);
+    // Load terrain/prop assets referenced by the map.
+    if (!loadMapAssets(app, app.map)) {
+        return false;
+    }
     return true;
 }
 
