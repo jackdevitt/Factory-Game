@@ -64,8 +64,8 @@ void render(App& app) {
                 cameraY
             );
 
-            const float centerX = screenPos.x + WINDOW_WIDTH / 2.0f;
-            const float centerY = screenPos.y + WINDOW_HEIGHT / 2.0f;
+            const float centerX = std::round(screenPos.x + WINDOW_WIDTH / 2.0f);
+            const float centerY = std::round(screenPos.y + WINDOW_HEIGHT / 2.0f);
 
             int tileType = app.map.tiles[row][col];
             bool isExitTile = false;
@@ -77,6 +77,13 @@ void render(App& app) {
                 }
             }
 
+            SDL_FRect dstRect = {
+                centerX - TILE_WIDTH / 2.0f,
+                centerY - TILE_HEIGHT / 2.0f,
+                static_cast<float>(TILE_WIDTH),
+                static_cast<float>(TILE_HEIGHT)
+            };
+
             // Color tiles by type, with an exit highlight when present.
             if (isExitTile) {
                 SDL_SetRenderDrawColor(
@@ -87,14 +94,12 @@ void render(App& app) {
                     app.map.exitZoneColor.a
                 );
             } else if (tileType == 0) {
-                SDL_SetRenderDrawColor(app.renderer, 70, 70, 85, 255);
+                SDL_RenderTexture(app.renderer, app.sprites["environment/tiles/tile1.png"].texture, nullptr, &dstRect);
             } else if (tileType == 1) {
-                SDL_SetRenderDrawColor(app.renderer, 90, 110, 140, 255);
+                SDL_RenderTexture(app.renderer, app.sprites["environment/tiles/tile2.png"].texture, nullptr, &dstRect);
             } else {
-                SDL_SetRenderDrawColor(app.renderer, 110, 90, 120, 255);
+                SDL_RenderTexture(app.renderer, app.sprites["environment/tiles/tile3.png"].texture, nullptr, &dstRect);
             }
-
-            drawFilledDiamond(app.renderer, centerX, centerY, TILE_WIDTH, TILE_HEIGHT);
 
             // Draw a subtle outline.
             SDL_SetRenderDrawColor(app.renderer, 25, 25, 30, 255);
@@ -160,14 +165,14 @@ void render(App& app) {
                 cameraY
             );
 
-            const float baseX = screenPos.x + WINDOW_WIDTH / 2.0f + def.drawOffsetPx.x;
-            const float baseY = screenPos.y + WINDOW_HEIGHT / 2.0f + def.drawOffsetPx.y;
+            const float baseX = std::round(screenPos.x + WINDOW_WIDTH / 2.0f + def.drawOffsetPx.x);
+            const float baseY = std::round(screenPos.y + WINDOW_HEIGHT / 2.0f + def.drawOffsetPx.y);
 
             SDL_FRect dstRect;
             dstRect.w = static_cast<float>(sheet.frameWidth);
             dstRect.h = static_cast<float>(sheet.frameHeight);
             dstRect.x = baseX - dstRect.w / 2.0f;
-            dstRect.y = baseY - dstRect.h;
+            dstRect.y = baseY - dstRect.h / 2.0f;
 
             SDL_RenderTexture(app.renderer, sheet.texture, &srcRect, &dstRect);
         }
@@ -177,9 +182,9 @@ void render(App& app) {
     const SpriteSheet* currentSheet = nullptr;
     SDL_FlipMode flip = SDL_FLIP_NONE;
 
-    SpriteSheet playerUp = app.sprites["Man_up.png"];
-    SpriteSheet playerSide = app.sprites["Man.png"];
-    SpriteSheet playerDown = app.sprites["Man_down.png"];
+    SpriteSheet playerUp = app.sprites["player/Man_up.png"];
+    SpriteSheet playerSide = app.sprites["player/Man.png"];
+    SpriteSheet playerDown = app.sprites["player/Man_down.png"];
 
     switch (app.player.facingDirection) {
         case FacingDirection::Up:

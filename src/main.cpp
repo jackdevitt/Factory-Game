@@ -27,12 +27,11 @@ int main(int argc, char* argv[]) {
     }
 
     // Track frame timing for delta time.
-    Uint64 previousTicks = SDL_GetTicks();
+    Uint64 previousTicks = SDL_GetPerformanceCounter();
 
     while (app.running) {
-        // Compute time since the last frame.
-        Uint64 currentTicks = SDL_GetTicks();
-        float deltaTime = (currentTicks - previousTicks) / 1000.0f;
+        Uint64 currentTicks = SDL_GetPerformanceCounter();
+        float deltaTime = (float)(currentTicks - previousTicks) / (float)SDL_GetPerformanceFrequency();
         previousTicks = currentTicks;
 
         // Process SDL events.

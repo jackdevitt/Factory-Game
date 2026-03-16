@@ -29,6 +29,7 @@ bool init(App& app) {
 
     // Create the renderer used for all drawing.
     app.renderer = SDL_CreateRenderer(app.window, nullptr);
+    SDL_SetRenderVSync(app.renderer, 1);
     if (!app.renderer) {
         SDL_Log("Failed to create renderer: %s", SDL_GetError());
         return false;

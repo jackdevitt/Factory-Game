@@ -12,9 +12,17 @@
 #include <unordered_map>
 
 std::unordered_map<std::string, int> spriteSheetsToLoad = {
-    {"Man.png", PLAYER_FRAME_COUNT}, 
-    {"Man_up.png", PLAYER_FRAME_COUNT}, 
-    {"Man_down.png", PLAYER_FRAME_COUNT},
+    {"player/Man.png", PLAYER_FRAME_COUNT}, 
+    {"player/Man_up.png", PLAYER_FRAME_COUNT}, 
+    {"player/Man_down.png", PLAYER_FRAME_COUNT},
+    {"environment/objects/Rock1(1x1).png", 1},
+    {"environment/objects/Rock2(1x1).png", 1},
+    {"environment/objects/Rock3(1x1).png", 1},
+    {"environment/objects/Rock1(1x1).png", 1},
+    {"environment/tiles/tile1.png", 1},
+    {"environment/tiles/tile2.png", 1},
+    {"environment/tiles/tile3.png", 1},
+
 };
 
 static bool loadSpriteIfNeeded(App& app, const std::string& spriteKey, int frameCount) {

@@ -39,7 +39,7 @@ void buildTutorialIsland(Map& map) {
 
     ItemDef rockSmall;
     rockSmall.id = "rock_small";
-    rockSmall.spriteKey = "Rock1(1x1).png";
+    rockSmall.spriteKey = "environment/objects/Rock1(1x1).png";
     rockSmall.frameCount = 1;
     rockSmall.drawOffsetPx = {0.0f, -8.0f};
     rockSmall.footprintTiles = {1.0f, 1.0f};
@@ -49,7 +49,7 @@ void buildTutorialIsland(Map& map) {
 
     ItemDef rockAlt;
     rockAlt.id = "rock_alt";
-    rockAlt.spriteKey = "Rock2(1x1).png";
+    rockAlt.spriteKey = "environment/objects/Rock2(1x1).png";
     rockAlt.frameCount = 1;
     rockAlt.drawOffsetPx = {0.0f, -8.0f};
     rockAlt.footprintTiles = {1.0f, 1.0f};
@@ -59,7 +59,7 @@ void buildTutorialIsland(Map& map) {
 
     ItemDef palletHolder;
     palletHolder.id = "pallet_holder_1x2";
-    palletHolder.spriteKey = "1x2pHolder(1x2).png";
+    palletHolder.spriteKey = "placeholders/1x2pHolder(1x2).png";
     palletHolder.frameCount = 1;
     palletHolder.drawOffsetPx = {0.0f, -10.0f};
     palletHolder.footprintTiles = {1.0f, 2.0f};
