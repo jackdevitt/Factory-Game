@@ -122,9 +122,16 @@ void render(App& app) {
         }
 
         // Sort props by depth so they render back-to-front.
-        std::sort(sortedItems.begin(), sortedItems.end(), [](const ItemInstance* a, const ItemInstance* b) {
-            const int depthA = a->tileX + a->tileY;
-            const int depthB = b->tileX + b->tileY;
+        std::sort(sortedItems.begin(), sortedItems.end(), [&](const ItemInstance* a, const ItemInstance* b) {
+            const ItemDef& defA = app.map.itemDefs.at(a->defId);
+            const ItemDef& defB = app.map.itemDefs.at(b->defId);
+
+            // Use the back corner of the footprint for depth.
+            const int depthA = a->tileX + static_cast<int>(defA.footprintTiles.x - 1)
+                            + a->tileY + static_cast<int>(defA.footprintTiles.y - 1);
+            const int depthB = b->tileX + static_cast<int>(defB.footprintTiles.x - 1)
+                            + b->tileY + static_cast<int>(defB.footprintTiles.y - 1);
+
             if (depthA != depthB) {
                 return depthA < depthB;
             }
@@ -165,14 +172,24 @@ void render(App& app) {
                 cameraY
             );
 
-            const float baseX = std::round(screenPos.x + WINDOW_WIDTH / 2.0f + def.drawOffsetPx.x);
-            const float baseY = std::round(screenPos.y + WINDOW_HEIGHT / 2.0f + def.drawOffsetPx.y);
+            const float anchorOffsetX = static_cast<float>(sheet.frameWidth) / 2.0f;
+            const float anchorOffsetY = static_cast<float>(sheet.frameHeight) / 2.0f;
+            const float symmetricCorrection = std::min(def.footprintTiles.x, def.footprintTiles.y) - 1.0f;
+
+            const float footprintOffsetX = (def.footprintTiles.x - 1.0f) * (TILE_WIDTH / 2.0f)
+                                        - (def.footprintTiles.y - 1.0f) * (TILE_WIDTH / 2.0f)
+                                        - symmetricCorrection * (TILE_WIDTH / 2.0f);
+            const float footprintOffsetY = (def.footprintTiles.x - 1.0f) * (TILE_HEIGHT / 2.0f)
+                                        + (def.footprintTiles.y - 1.0f) * (TILE_HEIGHT / 2.0f);
+
+            const float baseX = std::round(screenPos.x + WINDOW_WIDTH / 2.0f);
+            const float baseY = std::round(screenPos.y + WINDOW_HEIGHT / 2.0f);
 
             SDL_FRect dstRect;
             dstRect.w = static_cast<float>(sheet.frameWidth);
             dstRect.h = static_cast<float>(sheet.frameHeight);
-            dstRect.x = baseX - dstRect.w / 2.0f;
-            dstRect.y = baseY - dstRect.h / 2.0f;
+            dstRect.x = baseX + footprintOffsetX + def.drawOffsetPx.x;
+            dstRect.y = baseY - dstRect.h + footprintOffsetY + def.drawOffsetPx.y;
 
             SDL_RenderTexture(app.renderer, sheet.texture, &srcRect, &dstRect);
         }

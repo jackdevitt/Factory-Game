@@ -67,7 +67,7 @@ void buildTutorialArchipelago(Map& map) {
     rockSmall.id = "rock_small";
     rockSmall.spriteKey = "environment/objects/Rock1(1x1).png";
     rockSmall.frameCount = 1;
-    rockSmall.drawOffsetPx = {0.0f, -8.0f};
+    rockSmall.drawOffsetPx = {0.0f, 0.0f};
     rockSmall.footprintTiles = {1.0f, 1.0f};
     rockSmall.collisionBoxTiles = {0.1f, 0.1f, 0.8f, 0.8f};
     rockSmall.collision = CollisionType::Solid;
@@ -77,7 +77,7 @@ void buildTutorialArchipelago(Map& map) {
     rockAlt.id = "rock_alt";
     rockAlt.spriteKey = "environment/objects/Rock2(1x1).png";
     rockAlt.frameCount = 1;
-    rockAlt.drawOffsetPx = {0.0f, -8.0f};
+    rockAlt.drawOffsetPx = {0.0f, 0.0f};
     rockAlt.footprintTiles = {1.0f, 1.0f};
     rockAlt.collisionBoxTiles = {0.1f, 0.1f, 0.8f, 0.8f};
     rockAlt.collision = CollisionType::Solid;
@@ -87,7 +87,7 @@ void buildTutorialArchipelago(Map& map) {
     rockMoss.id = "rock_moss";
     rockMoss.spriteKey = "environment/objects/Rock3(1x1).png";
     rockMoss.frameCount = 1;
-    rockMoss.drawOffsetPx = {0.0f, -8.0f};
+    rockMoss.drawOffsetPx = {0.0f, 0.0f};
     rockMoss.footprintTiles = {1.0f, 1.0f};
     rockMoss.collisionBoxTiles = {0.1f, 0.1f, 0.8f, 0.8f};
     rockMoss.collision = CollisionType::Solid;
@@ -112,7 +112,7 @@ void buildTutorialArchipelago(Map& map) {
     palletHolder.id = "pallet_holder_1x2";
     palletHolder.spriteKey = "placeholders/1x2pHolder(1x2).png";
     palletHolder.frameCount = 1;
-    palletHolder.drawOffsetPx = {0.0f, -10.0f};
+    palletHolder.drawOffsetPx = {0.0f, 0.0f};
     palletHolder.footprintTiles = {1.0f, 2.0f};
     palletHolder.collisionBoxTiles = {0.1f, 0.1f, 0.8f, 1.8f};
     palletHolder.collision = CollisionType::Solid;
