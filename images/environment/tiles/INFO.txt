@@ -1,2 +1,1 @@
-All tiles are 64px in width. Height included in file name (wip). Also idk whats goin on with
-tile 2 background (todo).
+All tiles are 64px in width.
