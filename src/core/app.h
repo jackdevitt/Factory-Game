@@ -6,9 +6,8 @@
 #include <SDL3/SDL.h>
 
 #include "entities/player.h"
-#include "render/sprite_sheet.h"
+#include "assets/sprite_sheet.h"
 #include "world/map.h"
-#include "sprite_sheet_struct.h"
 
 #include <unordered_map>
 #include <string>
@@ -40,14 +39,14 @@ struct App {
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
 
-    std::unordered_map<std::string, SpriteSheet> sprites = {};
-
     bool running = true;
 
     Player player;
     Map map;
     LevelTransition transition;
     bool wasInExitZone = false;
+
+    std::unordered_map<std::string, SpriteSheet> sprites;
 };
 
 // Purpose: Initialize SDL, core systems, and game state.

@@ -26,6 +26,7 @@ void buildTutorialArchipelago(Map& map) {
     map.exitZoneEndRow = -1;
     map.exitZoneColor = {60, 170, 90, 255};
     map.exitTargetLevelId = "tutorial_island";
+    map.items.clear();
 
     map.tiles.clear();
     map.tiles.resize(MAP_ROWS, std::vector<int>(MAP_COLS, 2));
@@ -60,64 +61,6 @@ void buildTutorialArchipelago(Map& map) {
         }
     }
 
-    map.itemDefs.clear();
-    map.items.clear();
-
-    ItemDef rockSmall;
-    rockSmall.id = "rock_small";
-    rockSmall.spriteKey = "environment/objects/Rock1(1x1).png";
-    rockSmall.frameCount = 1;
-    rockSmall.drawOffsetPx = {0.0f, 0.0f};
-    rockSmall.footprintTiles = {1.0f, 1.0f};
-    rockSmall.collisionBoxTiles = {0.1f, 0.1f, 0.8f, 0.8f};
-    rockSmall.collision = CollisionType::Solid;
-    map.itemDefs.emplace(rockSmall.id, rockSmall);
-
-    ItemDef rockAlt;
-    rockAlt.id = "rock_alt";
-    rockAlt.spriteKey = "environment/objects/Rock2(1x1).png";
-    rockAlt.frameCount = 1;
-    rockAlt.drawOffsetPx = {0.0f, 0.0f};
-    rockAlt.footprintTiles = {1.0f, 1.0f};
-    rockAlt.collisionBoxTiles = {0.1f, 0.1f, 0.8f, 0.8f};
-    rockAlt.collision = CollisionType::Solid;
-    map.itemDefs.emplace(rockAlt.id, rockAlt);
-
-    ItemDef rockMoss;
-    rockMoss.id = "rock_moss";
-    rockMoss.spriteKey = "environment/objects/Rock3(1x1).png";
-    rockMoss.frameCount = 1;
-    rockMoss.drawOffsetPx = {0.0f, 0.0f};
-    rockMoss.footprintTiles = {1.0f, 1.0f};
-    rockMoss.collisionBoxTiles = {0.1f, 0.1f, 0.8f, 0.8f};
-    rockMoss.collision = CollisionType::Solid;
-    map.itemDefs.emplace(rockMoss.id, rockMoss);
-
-    ItemDef barrierRockSmall = rockSmall;
-    barrierRockSmall.id = "rock_small_barrier";
-    barrierRockSmall.collisionBoxTiles = {0.0f, 0.0f, 1.0f, 1.0f};
-    map.itemDefs.emplace(barrierRockSmall.id, barrierRockSmall);
-
-    ItemDef barrierRockAlt = rockAlt;
-    barrierRockAlt.id = "rock_alt_barrier";
-    barrierRockAlt.collisionBoxTiles = {0.0f, 0.0f, 1.0f, 1.0f};
-    map.itemDefs.emplace(barrierRockAlt.id, barrierRockAlt);
-
-    ItemDef barrierRockMoss = rockMoss;
-    barrierRockMoss.id = "rock_moss_barrier";
-    barrierRockMoss.collisionBoxTiles = {0.0f, 0.0f, 1.0f, 1.0f};
-    map.itemDefs.emplace(barrierRockMoss.id, barrierRockMoss);
-
-    ItemDef palletHolder;
-    palletHolder.id = "pallet_holder_1x2";
-    palletHolder.spriteKey = "placeholders/1x2pHolder(1x2).png";
-    palletHolder.frameCount = 1;
-    palletHolder.drawOffsetPx = {0.0f, 0.0f};
-    palletHolder.footprintTiles = {1.0f, 2.0f};
-    palletHolder.collisionBoxTiles = {0.1f, 0.1f, 0.8f, 1.8f};
-    palletHolder.collision = CollisionType::Solid;
-    map.itemDefs.emplace(palletHolder.id, palletHolder);
-
     auto isExitZoneTile = [&](int row, int col) {
         const bool hasRowExitZone = map.exitZoneStartRow >= 0 &&
             map.exitZoneEndRow >= map.exitZoneStartRow;
@@ -134,7 +77,7 @@ void buildTutorialArchipelago(Map& map) {
         return false;
     };
 
-    const char* ringRockIds[] = {"rock_small_barrier", "rock_alt_barrier", "rock_moss_barrier"};
+    const char* ringRockIds[] = {"Rock_1", "Rock_2", "Rock_3"};
 
     for (int row = 0; row < MAP_ROWS; ++row) {
         for (int col = 0; col < MAP_COLS; ++col) {
@@ -169,9 +112,9 @@ void buildTutorialArchipelago(Map& map) {
         }
     }
 
-    map.items.push_back({"rock_small", 3, 3, 0});
-    map.items.push_back({"rock_alt", 5, 6, 0});
-    map.items.push_back({"rock_moss", 10, 7, 0});
-    map.items.push_back({"pallet_holder_1x2", 9, 5, 0});
-    map.items.push_back({"rock_moss", 6, 14, 1});
+    map.items.push_back({"Rock_1", 3, 3, 0});
+    map.items.push_back({"Rock_2", 5, 6, 0});
+    map.items.push_back({"Rock_3", 10, 7, 0});
+    map.items.push_back({"Placeholder_1x2", 9, 5, 0});
+    map.items.push_back({"Rock_3", 6, 14, 1});
 }

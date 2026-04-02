@@ -129,6 +129,7 @@ void applyPlayerSpawn(App& app, const SDL_FPoint& spawn) {
 }
 
 bool switchLevel(App& app, const std::string& levelId, LevelEntrySide entrySide) {
+    
     const LevelDefinition* level = findLevelById(levelId);
     if (!level) {
         SDL_Log("Unknown level id: %s", levelId.c_str());
@@ -138,11 +139,6 @@ bool switchLevel(App& app, const std::string& levelId, LevelEntrySide entrySide)
     level->build(app.map);
     const SDL_FPoint spawn = resolveEntrySpawn(app.map, entrySide);
     applyPlayerSpawn(app, spawn);
-
-    if (!loadMapAssets(app, app.map)) {
-        SDL_Log("Failed to load assets for level %s", levelId.c_str());
-        return false;
-    }
 
     return true;
 }

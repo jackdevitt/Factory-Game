@@ -5,7 +5,7 @@
 
 #include "core/config.h"
 #include "math/iso_math.h"
-#include "sprite_sheet_struct.h"
+#include "assets/sprite_sheet.h"
 
 #include <algorithm>
 #include <cmath>
@@ -86,19 +86,13 @@ void render(App& app) {
 
             // Color tiles by type, with an exit highlight when present.
             if (isExitTile) {
-                SDL_SetRenderDrawColor(
-                    app.renderer,
-                    app.map.exitZoneColor.r,
-                    app.map.exitZoneColor.g,
-                    app.map.exitZoneColor.b,
-                    app.map.exitZoneColor.a
-                );
+                SDL_RenderTexture(app.renderer, app.sprites["Tile_1"].texture, nullptr, &dstRect);
             } else if (tileType == 0) {
-                SDL_RenderTexture(app.renderer, app.sprites["environment/tiles/tile1.png"].texture, nullptr, &dstRect);
+                SDL_RenderTexture(app.renderer, app.sprites["Tile_4"].texture, nullptr, &dstRect);
             } else if (tileType == 1) {
-                SDL_RenderTexture(app.renderer, app.sprites["environment/tiles/tile2.png"].texture, nullptr, &dstRect);
+                SDL_RenderTexture(app.renderer, app.sprites["Tile_5"].texture, nullptr, &dstRect);
             } else {
-                SDL_RenderTexture(app.renderer, app.sprites["environment/tiles/tile3.png"].texture, nullptr, &dstRect);
+                SDL_RenderTexture(app.renderer, app.sprites["Tile_6"].texture, nullptr, &dstRect);
             }
 
             // Draw a subtle outline.
@@ -123,8 +117,8 @@ void render(App& app) {
 
         // Sort props by depth so they render back-to-front.
         std::sort(sortedItems.begin(), sortedItems.end(), [&](const ItemInstance* a, const ItemInstance* b) {
-            const ItemDef& defA = app.map.itemDefs.at(a->defId);
-            const ItemDef& defB = app.map.itemDefs.at(b->defId);
+            const SpriteSheet& defA = app.sprites.at(a->defId);
+            const SpriteSheet& defB = app.sprites.at(b->defId);
 
             // Use the back corner of the footprint for depth.
             const int depthA = a->tileX + static_cast<int>(defA.footprintTiles.x - 1)
@@ -139,13 +133,7 @@ void render(App& app) {
         });
 
         for (const ItemInstance* item : sortedItems) {
-            auto defIt = app.map.itemDefs.find(item->defId);
-            if (defIt == app.map.itemDefs.end()) {
-                continue;
-            }
-            const ItemDef& def = defIt->second;
-
-            auto spriteIt = app.sprites.find(def.spriteKey);
+            auto spriteIt = app.sprites.find(item->defId);
             if (spriteIt == app.sprites.end() || !spriteIt->second.texture) {
                 continue;
             }
@@ -154,9 +142,7 @@ void render(App& app) {
             int frameIndex = 0;
             if (sheet.frameCount > 0) {
                 frameIndex = item->variant % sheet.frameCount;
-                if (frameIndex < 0) {
-                    frameIndex += sheet.frameCount;
-                }
+                if (frameIndex < 0) frameIndex += sheet.frameCount;
             }
 
             SDL_FRect srcRect;
@@ -165,6 +151,7 @@ void render(App& app) {
             srcRect.w = static_cast<float>(sheet.frameWidth);
             srcRect.h = static_cast<float>(sheet.frameHeight);
 
+            // For screen X: rightmost world point is (tileX + footprint.x - 1, tileY + 0)
             SDL_FPoint screenPos = worldToScreen(
                 static_cast<float>(item->tileX),
                 static_cast<float>(item->tileY),
@@ -172,24 +159,23 @@ void render(App& app) {
                 cameraY
             );
 
-            const float anchorOffsetX = static_cast<float>(sheet.frameWidth) / 2.0f;
-            const float anchorOffsetY = static_cast<float>(sheet.frameHeight) / 2.0f;
-            const float symmetricCorrection = std::min(def.footprintTiles.x, def.footprintTiles.y) - 1.0f;
+            // 1. Calculate the base tile center exactly as the map loop does
+            float baseCenterX = std::round(screenPos.x + WINDOW_WIDTH / 2.0f);
+            float baseCenterY = std::round(screenPos.y + WINDOW_HEIGHT / 2.0f);
 
-            const float footprintOffsetX = (def.footprintTiles.x - 1.0f) * (TILE_WIDTH / 2.0f)
-                                        - (def.footprintTiles.y - 1.0f) * (TILE_WIDTH / 2.0f)
-                                        - symmetricCorrection * (TILE_WIDTH / 2.0f);
-            const float footprintOffsetY = (def.footprintTiles.x - 1.0f) * (TILE_HEIGHT / 2.0f)
-                                        + (def.footprintTiles.y - 1.0f) * (TILE_HEIGHT / 2.0f);
-
-            const float baseX = std::round(screenPos.x + WINDOW_WIDTH / 2.0f);
-            const float baseY = std::round(screenPos.y + WINDOW_HEIGHT / 2.0f);
+            // 2. Calculate the sprite's total static offset using ONLY your custom variables
+            float staticOffsetX = -(sheet.frameWidth / 2.0f) + sheet.drawOffsetPx.x;
+            float staticOffsetY = -sheet.frameHeight + (TILE_HEIGHT / 2.0f) + sheet.drawOffsetPx.y;
 
             SDL_FRect dstRect;
             dstRect.w = static_cast<float>(sheet.frameWidth);
             dstRect.h = static_cast<float>(sheet.frameHeight);
-            dstRect.x = baseX + footprintOffsetX + def.drawOffsetPx.x;
-            dstRect.y = baseY - dstRect.h + footprintOffsetY + def.drawOffsetPx.y;
+            
+            // 3. Add the explicitly ROUNDED offset to the rounded base center.
+            // This guarantees the sprite sits at a fixed integer distance from the tile center,
+            // making sub-pixel bouncing mathematically impossible.
+            dstRect.x = baseCenterX + std::round(staticOffsetX);
+            dstRect.y = baseCenterY + std::round(staticOffsetY);
 
             SDL_RenderTexture(app.renderer, sheet.texture, &srcRect, &dstRect);
         }
@@ -199,9 +185,9 @@ void render(App& app) {
     const SpriteSheet* currentSheet = nullptr;
     SDL_FlipMode flip = SDL_FLIP_NONE;
 
-    SpriteSheet playerUp = app.sprites["player/Man_up.png"];
-    SpriteSheet playerSide = app.sprites["player/Man.png"];
-    SpriteSheet playerDown = app.sprites["player/Man_down.png"];
+    SpriteSheet playerUp = app.sprites["Man_up"];
+    SpriteSheet playerSide = app.sprites["Man"];
+    SpriteSheet playerDown = app.sprites["Man_down"];
 
     switch (app.player.facingDirection) {
         case FacingDirection::Up:

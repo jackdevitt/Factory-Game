@@ -17,7 +17,7 @@ float distanceSquaredToRect(float worldX, float worldY, float minX, float minY, 
 }
 
 bool isBlockedByItem(const Map& map, float worldX, float worldY, float currentX, float currentY) {
-    constexpr float kPlayerCollisionRadiusTiles = 0.2f;
+    /*constexpr float kPlayerCollisionRadiusTiles = 0.2f;
     const float radiusSquared = kPlayerCollisionRadiusTiles * kPlayerCollisionRadiusTiles;
     for (const auto& item : map.items) {
         auto defIt = map.itemDefs.find(item.defId);
@@ -42,7 +42,7 @@ bool isBlockedByItem(const Map& map, float worldX, float worldY, float currentX,
             }
         }
     }
-
+    */
     return false;
 }
 }

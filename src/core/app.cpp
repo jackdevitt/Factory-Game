@@ -42,16 +42,37 @@ bool init(App& app) {
     app.player.worldY = app.map.playerSpawn.y;
     app.player.moving = false;
     resetPlayerAnimation(app.player);
+    
+    app.sprites = {
+        
+        //PLAYER
+        {"Man", allocateSpriteSheet("player/Man.png", PLAYER_FRAME_COUNT, PLAYER_FRAME_COUNT, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None)},
+        {"Man_up", allocateSpriteSheet("player/Man_up.png", PLAYER_FRAME_COUNT, PLAYER_FRAME_COUNT, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None)},
+        {"Man_down", allocateSpriteSheet("player/Man_down.png", PLAYER_FRAME_COUNT, PLAYER_FRAME_COUNT, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None)},
+        
+        //ROCKS
+        {"Rock_1", allocateSpriteSheet("environment/objects/Rock1(1x1).png", 1, 1, {0.0f, 0.0f}, {1.0f, 1.0f}, {0.1f, 0.1f, 0.9f, 0.9f}, CollisionType::Solid)},
+        {"Rock_2", allocateSpriteSheet("environment/objects/Rock2(1x1).png", 1, 1, {0.0f, 0.0f}, {1.0f, 1.0f}, {0.1f, 0.1f, 0.9f, 0.9f}, CollisionType::Solid)},
+        {"Rock_3", allocateSpriteSheet("environment/objects/Rock3(1x1).png", 1, 1, {0.0f, 0.0f}, {1.0f, 1.0f}, {0.1f, 0.1f, 0.9f, 0.9f}, CollisionType::Solid)},
+
+        //TILES
+        {"Tile_1", allocateSpriteSheet("environment/tiles/tile1.png", 1, 1, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None)},
+        {"Tile_2", allocateSpriteSheet("environment/tiles/tile2.png", 1, 1, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None)},
+        {"Tile_3", allocateSpriteSheet("environment/tiles/tile3.png", 1, 1, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None)},
+        {"Tile_4", allocateSpriteSheet("environment/tiles/tile4.png", 1, 1, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None)},
+        {"Tile_5", allocateSpriteSheet("environment/tiles/tile5.png", 1, 1, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None)},
+        {"Tile_6", allocateSpriteSheet("environment/tiles/tile6.png", 1, 1, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None)},
+        
+        //PLACEHOLDERS
+        {"Placeholder_1x2", allocateSpriteSheet("placeholders/1x2pHolder(1x2).png", 1, 1, {18.0f, 0.5f}, {1.0f, 2.0f}, {0.1f, 0.1f, 0.9f, 0.9f}, CollisionType::Solid)},
+        {"Placeholder_2x2", allocateSpriteSheet("placeholders/2x2TestCube.png", 1, 1, {0.0f, 0.0f}, {2.0f, 2.0f}, {0.1f, 0.1f, 0.9f, 0.9f}, CollisionType::Solid)}
+    };
 
     // Load textures and other assets.
     if (!loadAssets(app)) {
         return false;
     }
 
-    // Load terrain/prop assets referenced by the map.
-    if (!loadMapAssets(app, app.map)) {
-        return false;
-    }
     return true;
 }
 

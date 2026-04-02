@@ -11,8 +11,37 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/output)
 include_directories(${CMAKE_SOURCE_DIR}/include)
 include_directories(${CMAKE_SOURCE_DIR}/src)
 
-# === Source files ===
-file(GLOB_RECURSE SOURCES "${CMAKE_SOURCE_DIR}/src/*.cpp")
+set(SOURCES
+    # Entry point
+    src/main.cpp
+
+    # Core
+    src/core/app.cpp
+
+    # Assets
+    src/assets/asset_manager.cpp
+    src/assets/sprite_sheet.cpp
+
+    # Entities
+    src/entities/player.cpp
+
+    # Render
+    src/render/renderer.cpp
+
+    # Math
+    src/math/iso_math.cpp
+
+    # Levels
+    src/levels/level_registry.cpp
+    src/levels/tutorial_archipelago.cpp
+    src/levels/tutorial_island.cpp
+
+    # Systems
+    src/systems/animation_system.cpp
+    src/systems/input_system.cpp
+    src/systems/level_system.cpp
+    src/systems/movement_system.cpp
+)
 
 # === SDL3 ===
 set(SDL3_INCLUDE_DIR "${CMAKE_SOURCE_DIR}/include")
