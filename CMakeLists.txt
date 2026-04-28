@@ -18,18 +18,9 @@ set(SOURCES
     # Core
     src/core/app.cpp
 
-    # Assets
-    src/assets/asset_manager.cpp
-    src/assets/sprite_sheet.cpp
-
-    # Entities
-    src/entities/player.cpp
-
     # Render
     src/render/renderer.cpp
 
-    # Math
-    src/math/iso_math.cpp
 
     # Levels
     src/levels/level_registry.cpp
@@ -37,10 +28,7 @@ set(SOURCES
     src/levels/tutorial_island.cpp
 
     # Systems
-    src/systems/animation_system.cpp
-    src/systems/input_system.cpp
     src/systems/level_system.cpp
-    src/systems/movement_system.cpp
 )
 
 # === SDL3 ===

@@ -5,42 +5,23 @@
 
 #include "core/config.h"
 #include "math/iso_math.h"
-#include "assets/sprite_sheet.h"
+#include "entities/renderable.h"
+#include "assets/sprite_registry.h"
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 #include <vector>
+#include <ostream>
+#include <iostream>
 
-// Purpose: Draw a filled isometric diamond tile.
-// Params: renderer - SDL renderer; centerX/centerY - screen center;
-//         width/height - tile dimensions in pixels.
-static void drawFilledDiamond(SDL_Renderer* renderer, float centerX, float centerY, float width, float height) {
-    const float halfW = width / 2.0f;
-    const float halfH = height / 2.0f;
-
-    for (int y = static_cast<int>(-halfH); y <= static_cast<int>(halfH); ++y) {
-        // Compute horizontal span for this row of the diamond.
-        const float t = 1.0f - std::fabs(static_cast<float>(y)) / halfH;
-        const float lineHalfWidth = halfW * t;
-
-        SDL_RenderLine(
-            renderer,
-            centerX - lineHalfWidth, centerY + static_cast<float>(y),
-            centerX + lineHalfWidth, centerY + static_cast<float>(y)
-        );
-    }
-}
-
-// Purpose: Render the map and player for the current frame.
-// Params: app - app state containing renderer, map, and player data.
 void render(App& app) {
-    // Clear the frame.
+
     SDL_SetRenderDrawColor(app.renderer, 18, 18, 24, 255);
     SDL_RenderClear(app.renderer);
 
-    // Center camera on the player.
-    const float cameraX = app.player.worldX;
-    const float cameraY = app.player.worldY;
+    const float cameraX = app.player->tileX;
+    const float cameraY = app.player->tileY;
 
     const bool hasRowExitZone = app.map.exitZoneStartRow >= 0 &&
         app.map.exitZoneEndRow >= app.map.exitZoneStartRow;
@@ -54,7 +35,6 @@ void render(App& app) {
         ? app.map.exitZoneEndRow
         : MAP_ROWS - 1;
 
-    // Draw the isometric tile map.
     for (int row = 0; row < MAP_ROWS; ++row) {
         for (int col = 0; col < MAP_COLS; ++col) {
             SDL_FPoint screenPos = worldToScreen(
@@ -84,103 +64,81 @@ void render(App& app) {
                 static_cast<float>(TILE_HEIGHT)
             };
 
-            // Color tiles by type, with an exit highlight when present.
-            if (isExitTile) {
-                SDL_RenderTexture(app.renderer, app.sprites["Tile_1"].texture, nullptr, &dstRect);
-            } else if (tileType == 0) {
-                SDL_RenderTexture(app.renderer, app.sprites["Tile_4"].texture, nullptr, &dstRect);
-            } else if (tileType == 1) {
-                SDL_RenderTexture(app.renderer, app.sprites["Tile_5"].texture, nullptr, &dstRect);
-            } else {
-                SDL_RenderTexture(app.renderer, app.sprites["Tile_6"].texture, nullptr, &dstRect);
-            }
-
-            // Draw a subtle outline.
-            SDL_SetRenderDrawColor(app.renderer, 25, 25, 30, 255);
-            SDL_FPoint points[5] = {
-                {centerX, centerY - TILE_HEIGHT / 2.0f},
-                {centerX + TILE_WIDTH / 2.0f, centerY},
-                {centerX, centerY + TILE_HEIGHT / 2.0f},
-                {centerX - TILE_WIDTH / 2.0f, centerY},
-                {centerX, centerY - TILE_HEIGHT / 2.0f}
-            };
-            SDL_RenderLines(app.renderer, points, 5);
+            SDL_RenderTexture(app.renderer, sprite_registry::get("Tile_5").texture, nullptr, &dstRect);
         }
     }
 
-    if (!app.map.items.empty()) {
-        std::vector<const ItemInstance*> sortedItems;
-        sortedItems.reserve(app.map.items.size());
+    std::vector<entity*> itemsToRender;
+    for (auto& item : app.map.items) {
+        itemsToRender.push_back(item);
+    }
+    itemsToRender.push_back(app.player);
+
+    if (!itemsToRender.empty()) {
+        std::sort(itemsToRender.begin(), itemsToRender.end(),
+            [](const entity* a, const entity* b) {
+                if (a->tileX < b->centerPoint.x) {
+                    return (a->centerPoint.x + a->centerPoint.y) < (b->leftCorner.x + b->leftCorner.y);
+                } else {
+                    return (a->centerPoint.x + a->centerPoint.y) < (b->rightCorner.x + b->rightCorner.y);
+                }
+            }
+        );
+
+        for (auto* sprite : itemsToRender) {
+            sprite->draw(cameraX, cameraY);
+        }
+    }
+
+    if (DEBUG) {
         for (const auto& item : app.map.items) {
-            sortedItems.push_back(&item);
+            if (item->collision != CollisionType::Solid) continue;
+
+            float ix = item->tileX + 0.5f + item->hitboxTransform.x;
+            float iy = item->tileY + 0.5f + item->hitboxTransform.y;
+            float iw = item->footprintTiles.x * item->hitboxScalar.x;
+            float ih = item->footprintTiles.y * item->hitboxScalar.y;
+
+            auto S = [&](float wx, float wy) -> SDL_FPoint {
+                SDL_FPoint p = worldToScreen(wx, wy, cameraX, cameraY);
+                return { p.x + WINDOW_WIDTH / 2.0f, p.y + WINDOW_HEIGHT / 2.0f };
+            };
+
+            SDL_FPoint front = S(ix,      iy     );
+            SDL_FPoint right = S(ix,      iy - ih);
+            SDL_FPoint left  = S(ix - iw, iy     );
+            SDL_FPoint top   = S(ix - iw, iy - ih);
+
+            SDL_SetRenderDrawColor(sprite_registry::getRenderer(), 255, 0, 0, 255);
+            SDL_RenderLine(sprite_registry::getRenderer(), top.x,   top.y,   right.x, right.y);
+            SDL_RenderLine(sprite_registry::getRenderer(), right.x, right.y, front.x, front.y);
+            SDL_RenderLine(sprite_registry::getRenderer(), front.x, front.y, left.x,  left.y );
+            SDL_RenderLine(sprite_registry::getRenderer(), left.x,  left.y,  top.x,   top.y  );
         }
 
-        // Sort props by depth so they render back-to-front.
-        std::sort(sortedItems.begin(), sortedItems.end(), [&](const ItemInstance* a, const ItemInstance* b) {
-            const SpriteSheet& defA = app.sprites.at(a->defId);
-            const SpriteSheet& defB = app.sprites.at(b->defId);
+        float pw = app.player->footprintTiles.x * app.player->hitboxScalar.x;
+        float ph = app.player->footprintTiles.y * app.player->hitboxScalar.y;
+        float px = app.player->tileX + 0.5f + app.player->hitboxTransform.x;
+        float py = app.player->tileY + 0.5f + app.player->hitboxTransform.y;
+ 
+        auto SP = [&](float wx, float wy) -> SDL_FPoint {
+            SDL_FPoint p = worldToScreen(wx, wy, cameraX, cameraY);
+            return { p.x + WINDOW_WIDTH / 2.0f, p.y + WINDOW_HEIGHT / 2.0f };
+        };
 
-            // Use the back corner of the footprint for depth.
-            const int depthA = a->tileX + static_cast<int>(defA.footprintTiles.x - 1)
-                            + a->tileY + static_cast<int>(defA.footprintTiles.y - 1);
-            const int depthB = b->tileX + static_cast<int>(defB.footprintTiles.x - 1)
-                            + b->tileY + static_cast<int>(defB.footprintTiles.y - 1);
+        SDL_FPoint pFront = SP(px,      py     );
+        SDL_FPoint pRight = SP(px,      py - ph);
+        SDL_FPoint pLeft  = SP(px - pw, py     );
+        SDL_FPoint pTop   = SP(px - pw, py - ph);
 
-            if (depthA != depthB) {
-                return depthA < depthB;
-            }
-            return a->tileY < b->tileY;
-        });
-
-        for (const ItemInstance* item : sortedItems) {
-            auto spriteIt = app.sprites.find(item->defId);
-            if (spriteIt == app.sprites.end() || !spriteIt->second.texture) {
-                continue;
-            }
-            const SpriteSheet& sheet = spriteIt->second;
-
-            int frameIndex = 0;
-            if (sheet.frameCount > 0) {
-                frameIndex = item->variant % sheet.frameCount;
-                if (frameIndex < 0) frameIndex += sheet.frameCount;
-            }
-
-            SDL_FRect srcRect;
-            srcRect.x = static_cast<float>(frameIndex * sheet.frameWidth);
-            srcRect.y = 0.0f;
-            srcRect.w = static_cast<float>(sheet.frameWidth);
-            srcRect.h = static_cast<float>(sheet.frameHeight);
-
-            // For screen X: rightmost world point is (tileX + footprint.x - 1, tileY + 0)
-            SDL_FPoint screenPos = worldToScreen(
-                static_cast<float>(item->tileX),
-                static_cast<float>(item->tileY),
-                cameraX,
-                cameraY
-            );
-
-            // 1. Calculate the base tile center exactly as the map loop does
-            float baseCenterX = std::round(screenPos.x + WINDOW_WIDTH / 2.0f);
-            float baseCenterY = std::round(screenPos.y + WINDOW_HEIGHT / 2.0f);
-
-            // 2. Calculate the sprite's total static offset using ONLY your custom variables
-            float staticOffsetX = -(sheet.frameWidth / 2.0f) + sheet.drawOffsetPx.x;
-            float staticOffsetY = -sheet.frameHeight + (TILE_HEIGHT / 2.0f) + sheet.drawOffsetPx.y;
-
-            SDL_FRect dstRect;
-            dstRect.w = static_cast<float>(sheet.frameWidth);
-            dstRect.h = static_cast<float>(sheet.frameHeight);
-            
-            // 3. Add the explicitly ROUNDED offset to the rounded base center.
-            // This guarantees the sprite sits at a fixed integer distance from the tile center,
-            // making sub-pixel bouncing mathematically impossible.
-            dstRect.x = baseCenterX + std::round(staticOffsetX);
-            dstRect.y = baseCenterY + std::round(staticOffsetY);
-
-            SDL_RenderTexture(app.renderer, sheet.texture, &srcRect, &dstRect);
-        }
+        SDL_SetRenderDrawColor(sprite_registry::getRenderer(), 0, 255, 0, 255);
+        SDL_RenderLine(sprite_registry::getRenderer(), pTop.x,   pTop.y,   pRight.x, pRight.y);
+        SDL_RenderLine(sprite_registry::getRenderer(), pRight.x, pRight.y, pFront.x, pFront.y);
+        SDL_RenderLine(sprite_registry::getRenderer(), pFront.x, pFront.y, pLeft.x,  pLeft.y );
+        SDL_RenderLine(sprite_registry::getRenderer(), pLeft.x,  pLeft.y,  pTop.x,   pTop.y  );
     }
 
+    /*
     // Choose the sprite sheet based on facing direction.
     const SpriteSheet* currentSheet = nullptr;
     SDL_FlipMode flip = SDL_FLIP_NONE;
@@ -189,7 +147,7 @@ void render(App& app) {
     SpriteSheet playerSide = app.sprites["Man"];
     SpriteSheet playerDown = app.sprites["Man_down"];
 
-    switch (app.player.facingDirection) {
+    switch (app.player->facingDirection) {
         case FacingDirection::Up:
             currentSheet = &playerUp;
             break;
@@ -200,14 +158,14 @@ void render(App& app) {
 
         case FacingDirection::Side:
             currentSheet = &playerSide;
-            flip = app.player.facingRight ? SDL_FLIP_NONE : SDL_FLIP_HORIZONTAL;
+            flip = app.player->facingRight ? SDL_FLIP_NONE : SDL_FLIP_HORIZONTAL;
             break;
     }
 
     if (currentSheet && currentSheet->texture) {
         // Set up the source frame and destination on-screen rect.
         SDL_FRect srcRect;
-        srcRect.x = static_cast<float>(app.player.currentFrame * currentSheet->frameWidth);
+        srcRect.x = static_cast<float>(app.player->currentFrame * currentSheet->frameWidth);
         srcRect.y = 0.0f;
         srcRect.w = static_cast<float>(currentSheet->frameWidth);
         srcRect.h = static_cast<float>(currentSheet->frameHeight);
@@ -232,6 +190,7 @@ void render(App& app) {
             flip
         );
     }
+    */
 
     float fadeAlpha = 0.0f;
     if (app.transition.phase == LevelTransitionPhase::FadeOut && app.transition.duration > 0.0f) {

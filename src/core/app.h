@@ -6,7 +6,6 @@
 #include <SDL3/SDL.h>
 
 #include "entities/player.h"
-#include "assets/sprite_sheet.h"
 #include "world/map.h"
 
 #include <unordered_map>
@@ -41,18 +40,18 @@ struct App {
 
     bool running = true;
 
-    Player player;
+    Player* player;
     Map map;
     LevelTransition transition;
     bool wasInExitZone = false;
-
-    std::unordered_map<std::string, SpriteSheet> sprites;
 };
 
 // Purpose: Initialize SDL, core systems, and game state.
 // Params: app - app state to initialize.
 // Returns: true when initialization succeeds, false otherwise.
 bool init(App& app);
+
+void registerEvents();
 
 // Purpose: Tear down app resources and SDL state.
 // Params: app - app state to release.

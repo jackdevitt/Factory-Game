@@ -5,7 +5,7 @@
 
 #include "core/app.h"
 
-#include "assets/asset_manager.h"
+#include "assets/sprite_registry.h"
 #include "core/config.h"
 #include "levels/level_registry.h"
 
@@ -25,7 +25,7 @@ bool init(App& app) {
         SDL_Log("Failed to create window: %s", SDL_GetError());
         return false;
     }
-    SDL_GetWindowSize(app.window, &WINDOW_WIDTH, &WINDOW_WIDTH);
+    SDL_GetWindowSize(app.window, &WINDOW_WIDTH, &WINDOW_HEIGHT);
 
     // Create the renderer used for all drawing.
     app.renderer = SDL_CreateRenderer(app.window, nullptr);
@@ -35,52 +35,37 @@ bool init(App& app) {
         return false;
     }
 
-    // Build the initial level layout.
-    const LevelDefinition& level = getDefaultLevel();
-    level.build(app.map);
-    app.player.worldX = app.map.playerSpawn.x;
-    app.player.worldY = app.map.playerSpawn.y;
-    app.player.moving = false;
-    resetPlayerAnimation(app.player);
-    
-    app.sprites = {
-        
-        //PLAYER
-        {"Man", allocateSpriteSheet("player/Man.png", PLAYER_FRAME_COUNT, PLAYER_FRAME_COUNT, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None)},
-        {"Man_up", allocateSpriteSheet("player/Man_up.png", PLAYER_FRAME_COUNT, PLAYER_FRAME_COUNT, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None)},
-        {"Man_down", allocateSpriteSheet("player/Man_down.png", PLAYER_FRAME_COUNT, PLAYER_FRAME_COUNT, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None)},
-        
-        //ROCKS
-        {"Rock_1", allocateSpriteSheet("environment/objects/Rock1(1x1).png", 1, 1, {0.0f, 0.0f}, {1.0f, 1.0f}, {0.1f, 0.1f, 0.9f, 0.9f}, CollisionType::Solid)},
-        {"Rock_2", allocateSpriteSheet("environment/objects/Rock2(1x1).png", 1, 1, {0.0f, 0.0f}, {1.0f, 1.0f}, {0.1f, 0.1f, 0.9f, 0.9f}, CollisionType::Solid)},
-        {"Rock_3", allocateSpriteSheet("environment/objects/Rock3(1x1).png", 1, 1, {0.0f, 0.0f}, {1.0f, 1.0f}, {0.1f, 0.1f, 0.9f, 0.9f}, CollisionType::Solid)},
+    registerEvents();
 
-        //TILES
-        {"Tile_1", allocateSpriteSheet("environment/tiles/tile1.png", 1, 1, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None)},
-        {"Tile_2", allocateSpriteSheet("environment/tiles/tile2.png", 1, 1, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None)},
-        {"Tile_3", allocateSpriteSheet("environment/tiles/tile3.png", 1, 1, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None)},
-        {"Tile_4", allocateSpriteSheet("environment/tiles/tile4.png", 1, 1, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None)},
-        {"Tile_5", allocateSpriteSheet("environment/tiles/tile5.png", 1, 1, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None)},
-        {"Tile_6", allocateSpriteSheet("environment/tiles/tile6.png", 1, 1, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None)},
-        
-        //PLACEHOLDERS
-        {"Placeholder_1x2", allocateSpriteSheet("placeholders/1x2pHolder(1x2).png", 1, 1, {18.0f, 0.5f}, {1.0f, 2.0f}, {0.1f, 0.1f, 0.9f, 0.9f}, CollisionType::Solid)},
-        {"Placeholder_2x2", allocateSpriteSheet("placeholders/2x2TestCube.png", 1, 1, {0.0f, 0.0f}, {2.0f, 2.0f}, {0.1f, 0.1f, 0.9f, 0.9f}, CollisionType::Solid)}
-    };
+    sprite_registry::setRenderer(app.renderer);
 
-    // Load textures and other assets.
-    if (!loadAssets(app)) {
+    if (!sprite_registry::loadAssets()) {
         return false;
     }
 
+    app.player = new Player();
+
+    // Build the initial level layout.
+    const LevelDefinition& level = getDefaultLevel();
+    level.build(app.map);
+    app.player->tileX = app.map.playerSpawn.x;
+    app.player->tileY = app.map.playerSpawn.y;
+    app.player->targetX = app.map.playerSpawn.x;
+    app.player->targetY = app.map.playerSpawn.y;
+    app.player->calculateDepth();
     return true;
 }
+
+void registerEvents() {
+    //REGISTER ALL EVENTS HERE
+}
+
 
 // Purpose: Release resources and shut down SDL.
 // Params: app - app state to release.
 void cleanup(App& app) {
     // Free textures and game assets.
-    unloadAssets(app);
+    sprite_registry::unloadAssets();
 
     // Release SDL renderer and window.
     if (app.renderer) {
@@ -92,6 +77,8 @@ void cleanup(App& app) {
         SDL_DestroyWindow(app.window);
         app.window = nullptr;
     }
+
+    delete app.player;
 
     // Shut down SDL systems.
     SDL_Quit();

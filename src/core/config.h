@@ -9,14 +9,14 @@ inline int WINDOW_HEIGHT = 0;
 inline constexpr int MAP_ROWS = 20;
 inline constexpr int MAP_COLS = 20;
 
-inline constexpr float PLAYER_SPEED = 220.0f;
+inline constexpr float PLAYER_SPEED = 5.0f;
 
 inline constexpr float TILE_WIDTH = 64.0f;
 inline constexpr float TILE_HEIGHT = 32.0f;
 
-inline constexpr int PLAYER_FRAME_COUNT = 2;
-inline constexpr float PLAYER_ANIMATION_SPEED = 4.0f;
-
 // Final on-screen sprite height.
 // Width is calculated automatically from the selected sheet aspect ratio.
 inline constexpr float PLAYER_DRAW_HEIGHT = 80.0f;
+
+//DEBUG MODE (Devs only)
+inline constexpr bool DEBUG = false;

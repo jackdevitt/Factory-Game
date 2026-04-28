@@ -5,6 +5,7 @@
 
 #include "core/config.h"
 #include "world/map.h"
+#include "entities/entity.h"
 
 // Purpose: Populate the tutorial island level data.
 void buildTutorialIsland(Map& map) {
@@ -35,9 +36,9 @@ void buildTutorialIsland(Map& map) {
     }
 
     // Place some sample items for the default terrain layout.
-    map.items.push_back({"Rock_1", 4, 4, 0});
-    map.items.push_back({"Rock_2", 7, 10, 1});
-    map.items.push_back({"Rock_2", 12, 6, 0});
-    map.items.push_back({"Placeholder_1x2", 0, 0, 0});
-    map.items.push_back({"Placeholder_2x2", 10, 10, 0});
+    map.items.push_back(new entity("Rock_1", {4, 4}));
+    map.items.push_back(new entity("Rock_2", {7, 10}));
+    map.items.push_back(new entity("Rock_2", {12, 6}));
+    map.items.push_back(new entity("Placeholder_1x2", {2, 2}));
+    map.items.push_back(new entity("Placeholder_2x2", {10, 10}));
 }

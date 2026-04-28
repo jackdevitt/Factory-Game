@@ -3,6 +3,7 @@
 
 #include "core/app.h"
 #include "core/config.h"
+#include "systems/input_system.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -10,6 +11,13 @@
 void handleInput(App& app, float deltaTime);
 void update(App& app, float deltaTime);
 void render(App& app);
+
+void updateSprites(App& app, float deltaTime) {
+    for (auto item : app.map.items) {
+        item->update(deltaTime);
+    }
+    app.player->update(deltaTime);
+}
 
 // Purpose: Run the main game loop.
 // Params: argc/argv - command-line arguments (unused).
@@ -44,11 +52,12 @@ int main(int argc, char* argv[]) {
                 WINDOW_WIDTH = event.window.data1;
                 WINDOW_HEIGHT = event.window.data2;
             }
+            if (event.type == SDL_EVENT_KEY_DOWN)
+                input_system::handleKey(event.key.key);
         }
 
-        // Run input, simulation, and rendering.
-        handleInput(app, deltaTime);
-        update(app, deltaTime);
+        input_system::handleMovement(app.player, deltaTime, app);
+        updateSprites(app, deltaTime);
         render(app);
     }
 

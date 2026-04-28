@@ -5,6 +5,7 @@
 
 #include "core/config.h"
 #include "world/map.h"
+#include "entities/entity.h"
 
 #include <vector>
 
@@ -108,13 +109,13 @@ void buildTutorialArchipelago(Map& map) {
             }
 
             const int rockIndex = (row * 11 + col * 7) % 3;
-            map.items.push_back({ringRockIds[rockIndex], col, row, 0});
+            map.items.push_back(new entity("Rock " + (rockIndex + 1), col, row));
         }
     }
 
-    map.items.push_back({"Rock_1", 3, 3, 0});
-    map.items.push_back({"Rock_2", 5, 6, 0});
-    map.items.push_back({"Rock_3", 10, 7, 0});
-    map.items.push_back({"Placeholder_1x2", 9, 5, 0});
-    map.items.push_back({"Rock_3", 6, 14, 1});
+    map.items.push_back(new entity("Rock_1", {3, 3}));
+    map.items.push_back(new entity("Rock_2", {5, 6}));
+    map.items.push_back(new entity("Rock_3", {10, 7}));
+    map.items.push_back(new entity("Placeholder_1x2", {9, 5}));
+    map.items.push_back(new entity("Rock_3", {6, 14}));
 }

@@ -1,11 +1,14 @@
-// File: src/math/iso_math.h
-// Purpose: Isometric coordinate conversions.
-
 #pragma once
 
-#include <SDL3/SDL.h>
+#include "core/config.h"
+#include <SDL3/SDL_rect.h>
 
-// Purpose: Convert world grid coordinates to screen space offsets.
-// Params: worldX/worldY - world position in tiles; cameraX/cameraY - camera center in tiles.
-// Returns: screen-space offset relative to the camera center.
-SDL_FPoint worldToScreen(float worldX, float worldY, float cameraX, float cameraY);
+inline SDL_FPoint worldToScreen(float worldX, float worldY, float cameraX, float cameraY) {
+    const float relX = worldX - cameraX;
+    const float relY = worldY - cameraY;
+
+    SDL_FPoint point;
+    point.x = (relX - relY) * (TILE_WIDTH / 2.0f);
+    point.y = (relX + relY) * (TILE_HEIGHT / 2.0f);
+    return point;
+}

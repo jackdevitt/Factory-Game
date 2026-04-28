@@ -3,7 +3,6 @@
 
 #include "systems/level_system.h"
 
-#include "assets/asset_manager.h"
 #include "core/app.h"
 #include "core/config.h"
 #include "levels/level_registry.h"
@@ -43,14 +42,14 @@ bool isPlayerInExitZone(const App& app) {
 
     if (usesRowExitZone(app.map)) {
         const int exitEndRow = resolveExitEndRow(app.map);
-        return app.player.worldY >= static_cast<float>(app.map.exitZoneStartRow) &&
-            app.player.worldY <= static_cast<float>(exitEndRow + 1);
+        return app.player->tileY >= static_cast<float>(app.map.exitZoneStartRow) &&
+            app.player->tileY <= static_cast<float>(exitEndRow + 1);
     }
 
     if (app.map.exitZoneStartCol >= 0) {
         const int exitEndCol = resolveExitEndCol(app.map);
-        return app.player.worldX >= static_cast<float>(app.map.exitZoneStartCol) &&
-            app.player.worldX <= static_cast<float>(exitEndCol + 1);
+        return app.player->tileX >= static_cast<float>(app.map.exitZoneStartCol) &&
+            app.player->tileX <= static_cast<float>(exitEndCol + 1);
     }
 
     return false;
@@ -121,10 +120,8 @@ SDL_FPoint resolveEntrySpawn(const Map& map, LevelEntrySide entrySide) {
 }
 
 void applyPlayerSpawn(App& app, const SDL_FPoint& spawn) {
-    app.player.worldX = spawn.x;
-    app.player.worldY = spawn.y;
-    app.player.moving = false;
-    resetPlayerAnimation(app.player);
+    app.player->tileX = spawn.x;
+    app.player->tileY = spawn.y;
     app.wasInExitZone = isPlayerInExitZone(app);
 }
 
@@ -148,8 +145,6 @@ void startFadeOut(App& app, const std::string& targetLevelId, LevelEntrySide ent
     app.transition.timer = 0.0f;
     app.transition.targetLevelId = targetLevelId;
     app.transition.entrySide = entrySide;
-    app.player.moving = false;
-    resetPlayerAnimation(app.player);
 }
 }
 

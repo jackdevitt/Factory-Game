@@ -8,13 +8,9 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <memory>
 
-struct ItemInstance {
-    std::string defId;
-    int tileX = 0;
-    int tileY = 0;
-    int variant = 0;
-};
+#include "entities/entity.h"
 
 struct Map {
     std::string levelId;
@@ -27,5 +23,12 @@ struct Map {
     std::string exitTargetLevelId;
 
     std::vector<std::vector<int>> tiles;
-    std::vector<ItemInstance> items;
+    std::vector<entity*> items;
+
+    ~Map() {
+        for (auto e : items) {
+            delete e;
+        }
+        items.clear();
+    }
 };
