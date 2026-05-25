@@ -1,3 +1,33 @@
-# super cool game yipeeee
+# Factory Game
 
-ooooooohhh ough ohoho im farting pats belllyyyyy oou
+A small SDL3 prototype focused on isometric movement and 2.5D factory-builder style rendering.
+
+## Project structure
+- `src/`: Game code, organized by feature domain (core, levels, systems, rendering, etc.).
+- `images/`: Sprite sheets and other art assets used at runtime (copied into `output/images`).
+- `include/`: SDL3 headers and any other third-party headers.
+- `lib/`: SDL3 libraries and CMake package files.
+- `build/`: CMake build output directory (generated).
+- `output/`: Final executable output directory (generated).
+- `.vscode/`: Editor settings and tasks.
+- `.github/`: Repo automation and workflow files.
+
+### src/ layout
+- `src/core/`: App state, lifecycle, and shared config constants.
+- `src/assets/`: Asset loading/unloading, including map-driven texture loading.
+- `src/levels/`: Level configurations and the level registry (add new levels here).
+- `src/render/`: Sprite sheet helpers and the frame renderer (tiles, props, player).
+- `src/systems/`: Input, movement, animation, and level transition systems.
+- `src/entities/`: Player state and entity helpers.
+- `src/world/`: Map and item data structures (terrain + placed items).
+- `src/math/`: Isometric math utilities.
+
+## Build steps
+Remove-Item -Recurse -Force build
+cmake -S . -B build -G "MinGW Makefiles"
+cmake --build build
+
+## Adding a level
+1. Create a new level file in `src/levels/` that implements `void buildYourLevel(Map& map);`.
+2. Add a header for it in `src/levels/` and include/register it in `src/levels/level_registry.cpp`.
+3. Set exits/spawn and item definitions inside the build function, then call `findLevelById(...)` or update `getDefaultLevel()` if you want it to be the starting level.

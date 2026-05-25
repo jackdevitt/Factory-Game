@@ -1,0 +1,15 @@
+--keystroke animation-to-play guide--
+row 0: down -- S
+row 1: bottom left -- AS
+row 2: left -- A
+row 3: top left -- WS
+row 4: top -- W
+row 5: top right -- WD
+row 6: right -- D
+row 7: bottom right -- DS
+
+whatup fat programmer llloooooll type type eat burp thats you
+
+by the way every image is like...64px wide and 90px tall.
+
+ashwaganda cortisol hack whatdatmean
