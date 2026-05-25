@@ -1,106 +1,110 @@
-    #pragma once
-    #include <unordered_map>
-    #include <string>
-    #include <memory>
-    #include <SDL3/SDL.h>
-    #include "events/event_registry.h"
-    #include "entities/renderable.h"
-    #include "core/app.h"
+#pragma once
+#include <unordered_map>
+#include <string>
+#include <memory>
+#include <SDL3/SDL.h>
+#include "events/event_registry.h"
+#include "entities/renderable.h"
+#include "core/app.h"
 
-    class input_system {
-    public:
-        struct binding {
-            std::string eventId;
-            std::shared_ptr<void> data;
-        };
+class input_system {
+public:
+    struct binding {
+        std::string eventId;
+        std::shared_ptr<void> data;
+    };
 
-        template<typename T>
-        static binding make_binding(std::string eventId, T data) {
-            return {eventId, std::make_shared<T>(data)};
-        }
+    template<typename T>
+    static binding make_binding(std::string eventId, T data) {
+        return {eventId, std::make_shared<T>(data)};
+    }
 
-        static void handleKey(SDL_Keycode key) {
-            auto it = bindings.find(key);
-            if (it != bindings.end())
-                event_registry::invoke<renderable>(it->second.eventId, it->second.data.get());
-        }
+    static void handleKey(SDL_Keycode key) {
+        auto it = bindings.find(key);
+        if (it != bindings.end())
+            event_registry::invoke<renderable>(it->second.eventId, it->second.data.get());
+    }
 
-        static void handleMovement(Player* player, float deltaTime, const App& app) {
-            const bool* keys = SDL_GetKeyboardState(nullptr);
+    static void handleMovement(Player* player, float deltaTime, const App& app) {
+        const bool* keys = SDL_GetKeyboardState(nullptr);
 
-            float dx = 0.0f, dy = 0.0f;
+        float dx = 0.0f, dy = 0.0f;
 
-            if (keys[SDL_SCANCODE_W]) { dx -= 1.0f; dy -= 1.0f; }
-            if (keys[SDL_SCANCODE_S]) { dx += 1.0f; dy += 1.0f; }
-            if (keys[SDL_SCANCODE_A]) { dx -= 1.0f; dy += 1.0f; }
-            if (keys[SDL_SCANCODE_D]) { dx += 1.0f; dy -= 1.0f; }
+        if (keys[SDL_SCANCODE_W]) { dx -= 1.0f; dy -= 1.0f; }
+        if (keys[SDL_SCANCODE_S]) { dx += 1.0f; dy += 1.0f; }
+        if (keys[SDL_SCANCODE_A]) { dx -= 1.0f; dy += 1.0f; }
+        if (keys[SDL_SCANCODE_D]) { dx += 1.0f; dy -= 1.0f; }
 
-            if (dx != 0.0f || dy != 0.0f) {
-                float len = std::sqrt(dx * dx + dy * dy);
-                dx /= len;
-                dy /= len;
+        if (dx != 0.0f || dy != 0.0f) {
+            float len = std::sqrt(dx * dx + dy * dy);
+            dx /= len;
+            dy /= len;
 
-                float newX = player->targetX + dx * PLAYER_SPEED * deltaTime;
-                float newY = player->targetY + dy * PLAYER_SPEED * deltaTime;
+            float newX = player->targetX + dx * PLAYER_SPEED * deltaTime;
+            float newY = player->targetY + dy * PLAYER_SPEED * deltaTime;
 
-                float pw = player->footprintTiles.x * player->hitboxScalar.x;
-                float ph = player->footprintTiles.y * player->hitboxScalar.y;
-
-                float minX = pw - 1.0f - player->hitboxTransform.x;
-                float minY = ph - 1.0f - player->hitboxTransform.y;
-                float maxX = MAP_COLS - 1.0f - player->hitboxTransform.x;
-                float maxY = MAP_ROWS - 1.0f - player->hitboxTransform.y;
-
-                newX = std::clamp(newX, minX, maxX);
-                newY = std::clamp(newY, minY, maxY);
-
-                if (!checkCollision(newX, newY, player, app.map.items)) {
-                    player->targetX = newX;
-                    player->targetY = newY;
-                } else {
-                    if (!checkCollision(newX, player->targetY, player, app.map.items))
-                        player->targetX = newX;
-                    if (!checkCollision(player->targetX, newY, player, app.map.items))
-                        player->targetY = newY;
-                }
-
-                if (dx < 0 && dy < 0) player->anim->setAction("back");
-                else if (dx > 0 && dy > 0) player->anim->setAction("front");
-                else if (dx < 0 && dy > 0) player->anim->setAction("left");
-                else if (dx > 0 && dy < 0) player->anim->setAction("right");
-                else if (dx < 0) player->anim->setAction("back_left");
-                else if (dx > 0) player->anim->setAction("front_right");
-                else if (dy < 0) player->anim->setAction("back_right");
-                else if (dy > 0) player->anim->setAction("front_left");
-            }   
-        } 
-
-    private:
-        static inline std::unordered_map<SDL_Keycode, binding> bindings = {
-            {SDLK_SPACE, {"interact", nullptr}},
-            {SDLK_E,     {"open_inventory", nullptr}},
-        };
-
-        static bool checkCollision(float newX, float newY, Player* player, const std::vector<entity*>& items) {
             float pw = player->footprintTiles.x * player->hitboxScalar.x;
             float ph = player->footprintTiles.y * player->hitboxScalar.y;
-            float px = newX - pw + player->hitboxTransform.x;
-            float py = newY - ph + 0.5f + player->hitboxTransform.y;
 
-            for (const auto& item : items) {
-                if (item->collision != CollisionType::Solid) continue;
+            float minX = pw - 1.0f - player->hitboxTransform.x;
+            float minY = ph - 1.0f - player->hitboxTransform.y;
+            float maxX = MAP_COLS - 1.0f - player->hitboxTransform.x;
+            float maxY = MAP_ROWS - 1.0f - player->hitboxTransform.y;
 
-                float iw = item->footprintTiles.x * item->hitboxScalar.x;
-                float ih = item->footprintTiles.y * item->hitboxScalar.y;
-                float ix = item->tileX - iw + item->hitboxTransform.x;
-                float iy = item->tileY - ih + 0.5f + item->hitboxTransform.y;
+            newX = std::clamp(newX, minX, maxX);
+            newY = std::clamp(newY, minY, maxY);
 
-                if (px < ix + iw &&
-                    px + pw > ix &&
-                    py < iy + ih &&
-                    py + ph > iy)
-                    return true;
+            if (!checkCollision(newX, newY, player, app.map.items)) {
+                player->targetX = newX;
+                player->targetY = newY;
+            } else {
+                if (!checkCollision(newX, player->targetY, player, app.map.items))
+                    player->targetX = newX;
+                if (!checkCollision(player->targetX, newY, player, app.map.items))
+                    player->targetY = newY;
             }
-            return false;
+
+            if (dx < 0 && dy < 0) player->anim->setAction("back");
+            else if (dx > 0 && dy > 0) player->anim->setAction("front");
+            else if (dx < 0 && dy > 0) player->anim->setAction("left");
+            else if (dx > 0 && dy < 0) player->anim->setAction("right");
+            else if (dx < 0) player->anim->setAction("back_left");
+            else if (dx > 0) player->anim->setAction("front_right");
+            else if (dy < 0) player->anim->setAction("back_right");
+            else if (dy > 0) player->anim->setAction("front_left");
+
+            player->anim->play = true;
+        } else {
+            player->anim->play = false;
         }
+    } 
+
+private:
+    static inline std::unordered_map<SDL_Keycode, binding> bindings = {
+        {SDLK_SPACE, {"interact", nullptr}},
+        {SDLK_E,     {"open_inventory", nullptr}},
     };
+
+    static bool checkCollision(float newX, float newY, Player* player, const std::vector<entity*>& items) {
+        float pw = player->footprintTiles.x * player->hitboxScalar.x;
+        float ph = player->footprintTiles.y * player->hitboxScalar.y;
+        float px = newX - pw + player->hitboxTransform.x;
+        float py = newY - ph + 0.5f + player->hitboxTransform.y;
+
+        for (const auto& item : items) {
+            if (item->collision != CollisionType::Solid) continue;
+
+            float iw = item->footprintTiles.x * item->hitboxScalar.x;
+            float ih = item->footprintTiles.y * item->hitboxScalar.y;
+            float ix = item->tileX - iw + item->hitboxTransform.x;
+            float iy = item->tileY - ih + 0.5f + item->hitboxTransform.y;
+
+            if (px < ix + iw &&
+                px + pw > ix &&
+                py < iy + ih &&
+                py + ph > iy)
+                return true;
+        }
+        return false;
+    }
+};

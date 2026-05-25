@@ -64,7 +64,7 @@ void render(App& app) {
                 static_cast<float>(TILE_HEIGHT)
             };
 
-            SDL_RenderTexture(app.renderer, sprite_registry::get("Tile_5").texture, nullptr, &dstRect);
+            SDL_RenderTexture(app.renderer, sprite_registry::get("Tile_4").texture, nullptr, &dstRect);
         }
     }
 
@@ -137,60 +137,6 @@ void render(App& app) {
         SDL_RenderLine(sprite_registry::getRenderer(), pFront.x, pFront.y, pLeft.x,  pLeft.y );
         SDL_RenderLine(sprite_registry::getRenderer(), pLeft.x,  pLeft.y,  pTop.x,   pTop.y  );
     }
-
-    /*
-    // Choose the sprite sheet based on facing direction.
-    const SpriteSheet* currentSheet = nullptr;
-    SDL_FlipMode flip = SDL_FLIP_NONE;
-
-    SpriteSheet playerUp = app.sprites["Man_up"];
-    SpriteSheet playerSide = app.sprites["Man"];
-    SpriteSheet playerDown = app.sprites["Man_down"];
-
-    switch (app.player->facingDirection) {
-        case FacingDirection::Up:
-            currentSheet = &playerUp;
-            break;
-
-        case FacingDirection::Down:
-            currentSheet = &playerDown;
-            break;
-
-        case FacingDirection::Side:
-            currentSheet = &playerSide;
-            flip = app.player->facingRight ? SDL_FLIP_NONE : SDL_FLIP_HORIZONTAL;
-            break;
-    }
-
-    if (currentSheet && currentSheet->texture) {
-        // Set up the source frame and destination on-screen rect.
-        SDL_FRect srcRect;
-        srcRect.x = static_cast<float>(app.player->currentFrame * currentSheet->frameWidth);
-        srcRect.y = 0.0f;
-        srcRect.w = static_cast<float>(currentSheet->frameWidth);
-        srcRect.h = static_cast<float>(currentSheet->frameHeight);
-
-        const float aspect = static_cast<float>(currentSheet->frameWidth) /
-                             static_cast<float>(currentSheet->frameHeight);
-
-        SDL_FRect dstRect;
-        dstRect.h = PLAYER_DRAW_HEIGHT;
-        dstRect.w = PLAYER_DRAW_HEIGHT * aspect;
-
-        dstRect.x = WINDOW_WIDTH / 2.0f - dstRect.w / 2.0f;
-        dstRect.y = WINDOW_HEIGHT / 2.0f - dstRect.h + 20.0f;
-
-        SDL_RenderTextureRotated(
-            app.renderer,
-            currentSheet->texture,
-            &srcRect,
-            &dstRect,
-            0.0,
-            nullptr,
-            flip
-        );
-    }
-    */
 
     float fadeAlpha = 0.0f;
     if (app.transition.phase == LevelTransitionPhase::FadeOut && app.transition.duration > 0.0f) {

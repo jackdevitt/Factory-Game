@@ -61,7 +61,7 @@ class sprite_registry {
         static inline std::unordered_map<std::string, SpriteData> registry = {
 
             // PLAYER
-            {"Player", {"player/mrPlaceholder.png", 64, 90, {0.0f, -13.0f}, {1.0f, 1.0f}, {0.1f, 0.1f, 0.8f, 0.8f}, CollisionType::None, {0.75f, 0.75f}, {0.0f, 0.0f}, 80.0f}},
+            {"Player", {"player/mrPlaceholder.png", 64, 90, {2.0f, -10.0f}, {1.0f, 1.0f}, {0.1f, 0.1f, 0.8f, 0.8f}, CollisionType::None, {0.60f, 0.60f}, {0.0f, 0.0f}, 80.0f}},
 
             // ROCKS
             {"Rock_1", {"environment/objects/Rock1(1x1).png", 64, 48, {0.0f, 0.0f}, {1.0f, 1.0f}, {0.1f, 0.1f, 0.9f, 0.9f}, CollisionType::Solid}},
