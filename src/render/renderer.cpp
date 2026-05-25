@@ -63,8 +63,9 @@ void render(App& app) {
                 static_cast<float>(TILE_WIDTH),
                 static_cast<float>(TILE_HEIGHT)
             };
+            std::string key = "Tile_" + std::to_string(tileType + 1);
 
-            SDL_RenderTexture(app.renderer, sprite_registry::get("Tile_4").texture, nullptr, &dstRect);
+            SDL_RenderTexture(app.renderer, sprite_registry::get(key).texture, nullptr, &dstRect);
         }
     }
 

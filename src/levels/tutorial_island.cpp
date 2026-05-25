@@ -26,11 +26,11 @@ void buildTutorialIsland(Map& map) {
         for (int col = 0; col < MAP_COLS; ++col) {
             // Simple pattern to vary tile types.
             if ((row + col) % 7 == 0) {
-                map.tiles[row][col] = 1;
-            } else if ((row + col) % 11 == 0) {
                 map.tiles[row][col] = 2;
+            } else if ((row + col) % 11 == 0) {
+                map.tiles[row][col] = 3;
             } else {
-                map.tiles[row][col] = 0;
+                map.tiles[row][col] = 1;
             }
         }
     }
