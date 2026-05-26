@@ -46,8 +46,9 @@ bool init(App& app) {
 
     app.player = new Player();
 
-    if (MAP_CREATOR) {
-        map_creator_system::initialize(app);
+    map_creator_system::initialize(app);
+
+    if (app.mapCreator.enabled) {
         app.player->tileX = app.mapCreator.camera.x;
         app.player->tileY = app.mapCreator.camera.y;
         app.player->targetX = app.mapCreator.camera.x;
@@ -74,7 +75,6 @@ void registerEvents() {
 // Params: app - app state to release.
 void cleanup(App& app) {
     map_creator_system::shutdown(app);
-    app.map.clearTilePaletteTextures();
 
     // Free textures and game assets.
     sprite_registry::unloadAssets();

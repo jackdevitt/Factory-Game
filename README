@@ -30,9 +30,8 @@ cmake --build build
 
 ## Text map workflow
 - Map files: `src/maps/*.txt`
-- Runtime reads: `[tiles_dense]`
+- Runtime reads: `[tiles_sparse]` (expanded to dense in memory)
 - Authoring section: `[tiles_sparse]`
-- Generated helper section: `[tiles_visual]`
 
 Bake maps after editing sparse tiles:
 
@@ -59,8 +58,8 @@ Runtime controls:
 - `Right Click`: erase to void (`-1`)
 - Top-left `Export` button: writes `map_creator_export.txt` to repo root
 
-Tile modal sources options from all PNG files under `images/environment/*`.
-Export output includes `[tiles_sparse]`, `[tiles_dense]`, `[tiles_visual]`, and `[tile_palette]`.
+Tile modal source options come from `sprite_registry` entries whose sprite path starts with `environment/`.
+Export output includes `[tiles_sparse]` only.
 
 ## Adding a level
 1. Create a new level file in `src/levels/` that implements `void buildYourLevel(Map& map);`.

@@ -17,8 +17,6 @@
 #include <ostream>
 #include <iostream>
 
-#include <SDL3/SDL_image.h>
-
 void render(App& app) {
 
     SDL_SetRenderDrawColor(app.renderer, 18, 18, 24, 255);
@@ -80,29 +78,7 @@ void render(App& app) {
                     SDL_RenderTexture(app.renderer, texture, nullptr, &dstRect);
                 }
             } else {
-                SDL_Texture* tileTexture = nullptr;
-
-                if (tileType >= 0 && tileType < static_cast<int>(app.map.tilePalettePaths.size())) {
-                    if (app.map.tilePaletteTextures.size() != app.map.tilePalettePaths.size()) {
-                        app.map.clearTilePaletteTextures();
-                        app.map.tilePaletteTextures.assign(app.map.tilePalettePaths.size(), nullptr);
-                    }
-
-                    SDL_Texture*& paletteTexture = app.map.tilePaletteTextures[static_cast<size_t>(tileType)];
-                    if (!paletteTexture) {
-                        const std::string& relativePath = app.map.tilePalettePaths[static_cast<size_t>(tileType)];
-                        if (!relativePath.empty()) {
-                            const std::string fullPath = "images/" + relativePath;
-                            paletteTexture = IMG_LoadTexture(app.renderer, fullPath.c_str());
-                            if (!paletteTexture) {
-                                SDL_Log("Failed to load tile palette texture %s: %s", fullPath.c_str(), SDL_GetError());
-                            }
-                        }
-                    }
-
-                    tileTexture = paletteTexture;
-                }
-
+                SDL_Texture* tileTexture = map_creator_system::getTextureForTileType(tileType);
                 if (!tileTexture) {
                     const std::string key = "Tile_" + std::to_string(tileType + 1);
                     try {
@@ -111,7 +87,6 @@ void render(App& app) {
                         tileTexture = nullptr;
                     }
                 }
-
                 if (tileTexture) {
                     SDL_RenderTexture(app.renderer, tileTexture, nullptr, &dstRect);
                 }

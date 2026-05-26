@@ -1,5 +1,5 @@
 // File: src/levels/map_text_io.h
-// Purpose: Read and bake text map files with sparse, dense, and visual sections.
+// Purpose: Read and bake sparse-only text map files.
 
 #pragma once
 
@@ -8,14 +8,14 @@
 
 namespace map_text_io {
 
-// Purpose: Load the [tiles_dense] section from a map text file.
+// Purpose: Load [tiles_sparse] and expand it to a dense matrix in memory.
 // Params:
 //   path - map file path.
 //   rows/cols - expected matrix dimensions.
 //   outTiles - output matrix when parsing succeeds.
 //   errorOut - parse failure details.
-// Returns: true when a valid dense matrix is loaded.
-bool loadDenseTilesFromFile(
+// Returns: true when sparse entries parse successfully.
+bool loadTilesFromFile(
     const std::string& path,
     int rows,
     int cols,
@@ -23,19 +23,7 @@ bool loadDenseTilesFromFile(
     std::string& errorOut
 );
 
-// Purpose: Load optional tile palette mapping from a map text file.
-// Params:
-//   path - map file path.
-//   outPalettePaths - output tileType-indexed palette paths.
-//   errorOut - parse failure details.
-// Returns: true when [tile_palette] exists and parses successfully.
-bool loadTilePaletteFromFile(
-    const std::string& path,
-    std::vector<std::string>& outPalettePaths,
-    std::string& errorOut
-);
-
-// Purpose: Parse [tiles_sparse] and regenerate [tiles_dense]/[tiles_visual].
+// Purpose: Parse and rewrite [tiles_sparse] in canonical sorted order.
 // Params:
 //   path - map file path to rewrite.
 //   rows/cols - matrix dimensions to generate.
@@ -50,7 +38,7 @@ bool bakeMapFile(
     std::string& errorOut
 );
 
-// Purpose: Write sparse/dense/visual sections from an in-memory dense tile matrix.
+// Purpose: Write [tiles_sparse] from an in-memory dense tile matrix.
 // Params:
 //   path - output map file path.
 //   denseTiles - full tile matrix.
@@ -60,17 +48,6 @@ bool bakeMapFile(
 bool writeMapFileFromDense(
     const std::string& path,
     const std::vector<std::vector<int>>& denseTiles,
-    int voidTile,
-    std::string& errorOut
-);
-
-// Purpose: Same as writeMapFileFromDense, with tileType to image-path metadata.
-// Params:
-//   palettePaths - tileType-indexed relative image paths.
-bool writeMapFileFromDenseWithPalette(
-    const std::string& path,
-    const std::vector<std::vector<int>>& denseTiles,
-    const std::vector<std::string>& palettePaths,
     int voidTile,
     std::string& errorOut
 );

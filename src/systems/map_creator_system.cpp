@@ -3,28 +3,24 @@
 
 #include "systems/map_creator_system.h"
 
+#include "assets/sprite_registry.h"
 #include "core/app.h"
 #include "core/config.h"
 #include "levels/map_text_io.h"
 #include "math/iso_math.h"
 
 #include <SDL3/SDL.h>
-#include <SDL3/SDL_image.h>
 
 #include <algorithm>
-#include <array>
-#include <cctype>
 #include <cmath>
 #include <filesystem>
 #include <string>
-#include <unordered_set>
 #include <vector>
 
 namespace {
 
 struct PaletteEntry {
-    std::string relativePath;
-    SDL_Texture* texture = nullptr;
+    std::string spriteKey;
 };
 
 std::vector<PaletteEntry> g_palette;
@@ -47,23 +43,6 @@ bool pointInRect(float x, float y, const SDL_FRect& rect) {
         x <= (rect.x + rect.w) &&
         y >= rect.y &&
         y <= (rect.y + rect.h);
-}
-
-std::string trim(std::string value) {
-    auto notSpace = [](unsigned char c) { return !std::isspace(c); };
-    value.erase(value.begin(), std::find_if(value.begin(), value.end(), notSpace));
-    value.erase(std::find_if(value.rbegin(), value.rend(), notSpace).base(), value.end());
-    return value;
-}
-
-std::string normalizeRelativePath(std::string path) {
-    path = trim(path);
-    std::replace(path.begin(), path.end(), '\\', '/');
-    const std::string imagesPrefix = "images/";
-    if (path.rfind(imagesPrefix, 0) == 0) {
-        path.erase(0, imagesPrefix.size());
-    }
-    return path;
 }
 
 SDL_FRect centeredModalRect() {
@@ -235,149 +214,29 @@ std::string resolveExportPath() {
 }
 
 void destroyPaletteTextures() {
-    for (auto& entry : g_palette) {
-        if (entry.texture) {
-            SDL_DestroyTexture(entry.texture);
-            entry.texture = nullptr;
-        }
-    }
     g_palette.clear();
 }
 
-std::vector<std::filesystem::path> imageRootCandidates() {
-    std::vector<std::filesystem::path> candidates;
-    candidates.push_back(std::filesystem::current_path() / "images");
-
-    const char* basePathRaw = SDL_GetBasePath();
-    if (basePathRaw && *basePathRaw) {
-        const std::filesystem::path basePath = std::filesystem::path(basePathRaw);
-        candidates.push_back(basePath / "images");
-        candidates.push_back(basePath.parent_path() / "images");
-    }
-
-    return candidates;
-}
-
-bool resolveImagesRoot(std::filesystem::path& outRoot, std::string& errorOut) {
-    for (const auto& candidate : imageRootCandidates()) {
-        const auto envPath = candidate / "environment";
-        if (std::filesystem::exists(envPath) && std::filesystem::is_directory(envPath)) {
-            outRoot = candidate.lexically_normal();
-            return true;
-        }
-    }
-
-    errorOut = "Could not locate images/environment directory.";
-    return false;
-}
-
-bool discoverEnvironmentPngs(
-    const std::filesystem::path& imagesRoot,
-    std::vector<std::string>& outRelativePaths,
-    std::string& errorOut
-) {
-    const std::filesystem::path envRoot = imagesRoot / "environment";
-    if (!std::filesystem::exists(envRoot)) {
-        errorOut = "Missing directory: " + envRoot.string();
-        return false;
-    }
-
-    outRelativePaths.clear();
-    for (const auto& entry : std::filesystem::recursive_directory_iterator(envRoot)) {
-        if (!entry.is_regular_file()) {
-            continue;
-        }
-
-        const auto ext = entry.path().extension().string();
-        std::string lowerExt = ext;
-        std::transform(lowerExt.begin(), lowerExt.end(), lowerExt.begin(), ::tolower);
-        if (lowerExt != ".png") {
-            continue;
-        }
-
-        std::filesystem::path rel = std::filesystem::relative(entry.path(), imagesRoot);
-        outRelativePaths.push_back(normalizeRelativePath(rel.generic_string()));
-    }
-
-    std::sort(outRelativePaths.begin(), outRelativePaths.end());
-    outRelativePaths.erase(std::unique(outRelativePaths.begin(), outRelativePaths.end()), outRelativePaths.end());
-
-    if (outRelativePaths.empty()) {
-        errorOut = "No PNG files found under images/environment.";
-        return false;
-    }
-
-    return true;
-}
-
-bool rebuildPalette(SDL_Renderer* renderer, const std::vector<std::string>& preferredOrder, std::string& errorOut) {
+bool rebuildPalette(std::string& errorOut) {
     destroyPaletteTextures();
 
-    std::filesystem::path imagesRoot;
-    if (!resolveImagesRoot(imagesRoot, errorOut)) {
+    const std::vector<std::string>& keys = sprite_registry::getEnvironmentTileKeys();
+    if (keys.empty()) {
+        errorOut = "No environment sprites registered in sprite_registry.";
         return false;
     }
 
-    std::vector<std::string> discoveredPaths;
-    if (!discoverEnvironmentPngs(imagesRoot, discoveredPaths, errorOut)) {
-        return false;
-    }
-
-    std::unordered_set<std::string> discoveredSet(discoveredPaths.begin(), discoveredPaths.end());
-    std::unordered_set<std::string> used;
-    std::vector<std::string> finalPaths;
-    finalPaths.reserve(discoveredPaths.size());
-
-    for (const auto& preferred : preferredOrder) {
-        const std::string normalized = normalizeRelativePath(preferred);
-        if (normalized.empty()) {
-            continue;
-        }
-        if (!discoveredSet.count(normalized) || used.count(normalized)) {
-            continue;
-        }
-        finalPaths.push_back(normalized);
-        used.insert(normalized);
-    }
-
-    for (const auto& discovered : discoveredPaths) {
-        if (used.count(discovered)) {
-            continue;
-        }
-        finalPaths.push_back(discovered);
-        used.insert(discovered);
-    }
-
-    for (const auto& relPath : finalPaths) {
-        SDL_Texture* texture = IMG_LoadTexture(renderer, (imagesRoot / relPath).string().c_str());
-        if (!texture) {
-            SDL_Log("MapCreator failed to load %s: %s", relPath.c_str(), SDL_GetError());
-        }
-        g_palette.push_back({relPath, texture});
-    }
-
-    if (g_palette.empty()) {
-        errorOut = "No usable textures loaded from images/environment.";
-        return false;
+    g_palette.reserve(keys.size());
+    for (const auto& key : keys) {
+        g_palette.push_back({key});
     }
 
     return true;
 }
-
-std::vector<std::string> palettePathsInOrder() {
-    std::vector<std::string> paths;
-    paths.reserve(g_palette.size());
-    for (const auto& entry : g_palette) {
-        paths.push_back(entry.relativePath);
-    }
-    return paths;
-}
-
 void exportMap(App& app) {
     std::string error;
     const std::string outputPath = resolveExportPath();
-    const std::vector<std::string> palettePaths = palettePathsInOrder();
-    if (!map_text_io::writeMapFileFromDenseWithPalette(outputPath, app.map.tiles, palettePaths, VOID_TILE, error)) {
+    if (!map_text_io::writeMapFileFromDense(outputPath, app.map.tiles, VOID_TILE, error)) {
         setStatus(app, "Export failed: " + error, 5000);
         SDL_Log("MapCreator export failed: %s", error.c_str());
         return;
@@ -397,31 +256,17 @@ void loadFromSourceOrScratch(App& app) {
     app.map.exitZoneStartRow = -1;
     app.map.exitZoneEndRow = -1;
 
-    std::vector<std::string> preferredPalettePaths;
-
     const std::string sourcePath = MAP_CREATOR_SOURCE_MAP;
     if (!sourcePath.empty()) {
         std::string error;
-        if (!map_text_io::loadDenseTilesFromFile(sourcePath, MAP_ROWS, MAP_COLS, app.map.tiles, error)) {
+        if (!map_text_io::loadTilesFromFile(sourcePath, MAP_ROWS, MAP_COLS, app.map.tiles, error)) {
             setStatus(app, "Source load failed, using scratch map.", 5000);
             SDL_Log("MapCreator source map load failed for %s: %s", sourcePath.c_str(), error.c_str());
         } else {
             setStatus(app, "MapCreator source map loaded: " + sourcePath, 5000);
         }
-
-        std::string paletteError;
-        if (!map_text_io::loadTilePaletteFromFile(sourcePath, preferredPalettePaths, paletteError)) {
-            // Optional section; fallback to discovery order only.
-            preferredPalettePaths.clear();
-        }
     } else {
         setStatus(app, "MapCreator scratch map loaded.");
-    }
-
-    std::string paletteBuildError;
-    if (!rebuildPalette(app.renderer, preferredPalettePaths, paletteBuildError)) {
-        setStatus(app, "Palette load failed: " + paletteBuildError, 5000);
-        SDL_Log("MapCreator palette load failed: %s", paletteBuildError.c_str());
     }
 }
 
@@ -504,9 +349,6 @@ namespace map_creator_system {
 
 void initialize(App& app) {
     app.mapCreator.enabled = MAP_CREATOR;
-    if (!app.mapCreator.enabled) {
-        return;
-    }
 
     app.mapCreator.paletteOpen = true;
     app.mapCreator.selectedTileType = 0;
@@ -515,6 +357,18 @@ void initialize(App& app) {
     app.mapCreator.hoveredTile = {-1, -1};
     app.mapCreator.statusText.clear();
     app.mapCreator.statusUntilTicks = 0;
+
+    std::string paletteBuildError;
+    if (!rebuildPalette(paletteBuildError)) {
+        if (app.mapCreator.enabled) {
+            setStatus(app, "Palette load failed: " + paletteBuildError, 5000);
+        }
+        SDL_Log("MapCreator palette load failed: %s", paletteBuildError.c_str());
+    }
+
+    if (!app.mapCreator.enabled) {
+        return;
+    }
 
     loadFromSourceOrScratch(app);
     clampPaletteState(app);
@@ -651,7 +505,7 @@ void renderOverlay(App& app) {
             12.0f,
             72.0f,
             "Selected asset: %s",
-            g_palette[static_cast<size_t>(selected)].relativePath.c_str()
+            g_palette[static_cast<size_t>(selected)].spriteKey.c_str()
         );
     }
 
@@ -675,7 +529,7 @@ void renderOverlay(App& app) {
     SDL_SetRenderDrawColor(app.renderer, 220, 220, 220, 255);
     SDL_RenderRect(app.renderer, &modal);
 
-    SDL_RenderDebugText(app.renderer, modal.x + 16.0f, modal.y + 16.0f, "Tile Picker (images/environment/*.png)");
+    SDL_RenderDebugText(app.renderer, modal.x + 16.0f, modal.y + 16.0f, "Tile Picker (sprite_registry environment keys)");
 
     const int page = app.mapCreator.palettePage;
     const int maxPage = maxPalettePage();
@@ -742,7 +596,7 @@ SDL_Texture* getTextureForTileType(int tileType) {
     if (!isTileTypeValid(tileType)) {
         return nullptr;
     }
-    return g_palette[static_cast<size_t>(tileType)].texture;
+    return sprite_registry::getEnvironmentTileTexture(tileType);
 }
 
 int getTilePaletteCount() {

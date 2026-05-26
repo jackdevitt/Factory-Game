@@ -1,5 +1,5 @@
 // File: src/levels/map_baker.cpp
-// Purpose: CLI helper that expands sparse map definitions into dense/visual sections.
+// Purpose: CLI helper that validates and canonicalizes sparse map files.
 
 #include "core/config.h"
 #include "levels/map_text_io.h"

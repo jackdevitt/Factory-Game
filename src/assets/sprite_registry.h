@@ -1,6 +1,9 @@
 #pragma once
 #include <unordered_map>
 #include <string>
+#include <vector>
+#include <algorithm>
+#include <cctype>
 #include <SDL3/SDL_image.h>
 #include "collision_type.h"
 #include "sprite_data.h"
@@ -37,6 +40,33 @@ class sprite_registry {
             }
         }
 
+        static const std::vector<std::string>& getEnvironmentTileKeys() {
+            static const std::vector<std::string> orderedKeys = buildEnvironmentTileKeys();
+            return orderedKeys;
+        }
+
+        static SDL_Texture* getEnvironmentTileTexture(int tileType) {
+            const auto& keys = getEnvironmentTileKeys();
+            if (tileType < 0 || tileType >= static_cast<int>(keys.size())) {
+                return nullptr;
+            }
+
+            try {
+                return get(keys[static_cast<size_t>(tileType)]).texture;
+            } catch (...) {
+                return nullptr;
+            }
+        }
+
+        static const std::string& getEnvironmentTileKey(int tileType) {
+            const auto& keys = getEnvironmentTileKeys();
+            static const std::string kEmpty;
+            if (tileType < 0 || tileType >= static_cast<int>(keys.size())) {
+                return kEmpty;
+            }
+            return keys[static_cast<size_t>(tileType)];
+        }
+
 
     private:
 
@@ -56,6 +86,54 @@ class sprite_registry {
                 SDL_DestroyTexture(data.texture);
                 data.texture = nullptr;
             }
+        }
+
+        static bool parseTileSuffixIndex(const std::string& key, int& indexOut) {
+            const std::string prefix = "Tile_";
+            if (key.rfind(prefix, 0) != 0 || key.size() <= prefix.size()) {
+                return false;
+            }
+
+            const std::string digits = key.substr(prefix.size());
+            for (char c : digits) {
+                if (!std::isdigit(static_cast<unsigned char>(c))) {
+                    return false;
+                }
+            }
+
+            indexOut = std::stoi(digits);
+            return true;
+        }
+
+        static std::vector<std::string> buildEnvironmentTileKeys() {
+            std::vector<std::string> keys;
+            keys.reserve(registry.size());
+
+            for (const auto& [key, data] : registry) {
+                if (data.spriteKey.rfind("environment/", 0) == 0) {
+                    keys.push_back(key);
+                }
+            }
+
+            std::sort(keys.begin(), keys.end(), [](const std::string& a, const std::string& b) {
+                int aIndex = 0;
+                int bIndex = 0;
+                const bool aIsTile = parseTileSuffixIndex(a, aIndex);
+                const bool bIsTile = parseTileSuffixIndex(b, bIndex);
+
+                if (aIsTile && bIsTile) {
+                    if (aIndex != bIndex) {
+                        return aIndex < bIndex;
+                    }
+                    return a < b;
+                }
+                if (aIsTile != bIsTile) {
+                    return aIsTile;
+                }
+                return a < b;
+            });
+
+            return keys;
         }
 
         static inline std::unordered_map<std::string, SpriteData> registry = {

@@ -13,7 +13,6 @@
 
 namespace {
 void buildFallbackIslandTiles(Map& map) {
-    map.clearTilePalette();
     map.tiles.resize(MAP_ROWS, std::vector<int>(MAP_COLS, 0));
 
     for (int row = 0; row < MAP_ROWS; ++row) {
@@ -43,17 +42,9 @@ void buildTutorialIsland(Map& map) {
     map.items.clear();
 
     std::string error;
-    if (!map_text_io::loadDenseTilesFromFile("src/maps/tutorial_island.txt", MAP_ROWS, MAP_COLS, map.tiles, error)) {
-        SDL_Log("Failed to load src/maps/tutorial_island.txt dense tiles: %s", error.c_str());
+    if (!map_text_io::loadTilesFromFile("src/maps/tutorial_island.txt", MAP_ROWS, MAP_COLS, map.tiles, error)) {
+        SDL_Log("Failed to load src/maps/tutorial_island.txt sparse tiles: %s", error.c_str());
         buildFallbackIslandTiles(map);
-    } else {
-        std::vector<std::string> palettePaths;
-        std::string paletteError;
-        if (map_text_io::loadTilePaletteFromFile("src/maps/tutorial_island.txt", palettePaths, paletteError)) {
-            map.setTilePalettePaths(palettePaths);
-        } else {
-            map.clearTilePalette();
-        }
     }
 
     // // Place some sample items for the default terrain layout.
