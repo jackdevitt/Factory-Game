@@ -73,8 +73,8 @@ add_custom_target(copy_assets ALL
 
 add_custom_target(copy_maps ALL
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-        ${CMAKE_SOURCE_DIR}/maps
-        ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/maps
+        ${CMAKE_SOURCE_DIR}/src/maps
+        ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/src/maps
     COMMENT "Copying maps..."
 )
 

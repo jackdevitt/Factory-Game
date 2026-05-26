@@ -5,7 +5,7 @@ A small SDL3 prototype focused on isometric movement and 2.5D factory-builder st
 ## Project structure
 - `src/`: Game code, organized by feature domain (core, levels, systems, rendering, etc.).
 - `images/`: Sprite sheets and other art assets used at runtime (copied into `output/images`).
-- `maps/`: Text map files and map format docs (copied into `output/maps`).
+- `src/maps/`: Text map files and map format docs (copied into `output/src/maps`).
 - `include/`: SDL3 headers and any other third-party headers.
 - `lib/`: SDL3 libraries and CMake package files.
 - `build/`: CMake build output directory (generated).
@@ -29,7 +29,7 @@ cmake -S . -B build -G "MinGW Makefiles"
 cmake --build build
 
 ## Text map workflow
-- Map files: `maps/*.txt`
+- Map files: `src/maps/*.txt`
 - Runtime reads: `[tiles_dense]`
 - Authoring section: `[tiles_sparse]`
 - Generated helper section: `[tiles_visual]`
@@ -37,17 +37,17 @@ cmake --build build
 Bake maps after editing sparse tiles:
 
 ```powershell
-.\output\MapBaker.exe maps\tutorial_island.txt
-.\output\MapBaker.exe maps\tutorial_archipelago.txt
+.\output\MapBaker.exe src\maps\tutorial_island.txt
+.\output\MapBaker.exe src\maps\tutorial_archipelago.txt
 ```
 
-See `maps/FORMAT.md` for full details.
+See `src/maps/FORMAT.md` for full details.
 
 ## Map Creator Mode
 Enable these values in `src/core/config.h`:
 
 - `MAP_CREATOR = true`
-- `MAP_CREATOR_SOURCE_MAP = ""` for scratch, or set to a map path like `"maps/tutorial_island.txt"`
+- `MAP_CREATOR_SOURCE_MAP = ""` for scratch, or set to a map path like `"src/maps/tutorial_island.txt"`
 
 Runtime controls:
 

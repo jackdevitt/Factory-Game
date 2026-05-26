@@ -68,8 +68,8 @@ void buildTutorialArchipelago(Map& map) {
     map.items.clear();
 
     std::string error;
-    if (!map_text_io::loadDenseTilesFromFile("maps/tutorial_archipelago.txt", MAP_ROWS, MAP_COLS, map.tiles, error)) {
-        SDL_Log("Failed to load maps/tutorial_archipelago.txt dense tiles: %s", error.c_str());
+    if (!map_text_io::loadDenseTilesFromFile("src/maps/tutorial_archipelago.txt", MAP_ROWS, MAP_COLS, map.tiles, error)) {
+        SDL_Log("Failed to load src/maps/tutorial_archipelago.txt dense tiles: %s", error.c_str());
         buildFallbackArchipelagoTiles(map);
     }
 

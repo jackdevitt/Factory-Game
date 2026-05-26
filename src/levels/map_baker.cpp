@@ -26,7 +26,7 @@ bool parseArgInt(const char* value, int& out) {
 void printUsage() {
     std::cout
         << "Usage: MapBaker <map-file-path> [rows cols]\n"
-        << "Example: MapBaker maps/tutorial_island.txt\n";
+        << "Example: MapBaker src/maps/tutorial_island.txt\n";
 }
 
 } // namespace

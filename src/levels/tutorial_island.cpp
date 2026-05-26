@@ -42,16 +42,16 @@ void buildTutorialIsland(Map& map) {
     map.items.clear();
 
     std::string error;
-    if (!map_text_io::loadDenseTilesFromFile("maps/tutorial_island.txt", MAP_ROWS, MAP_COLS, map.tiles, error)) {
-        SDL_Log("Failed to load maps/tutorial_island.txt dense tiles: %s", error.c_str());
+    if (!map_text_io::loadDenseTilesFromFile("src/maps/tutorial_island.txt", MAP_ROWS, MAP_COLS, map.tiles, error)) {
+        SDL_Log("Failed to load src/maps/tutorial_island.txt dense tiles: %s", error.c_str());
         buildFallbackIslandTiles(map);
     }
 
-    // Place some sample items for the default terrain layout.
-    map.items.push_back(new entity("Rock_1", {4, 4}));
-    map.items.push_back(new entity("Rock_2", {7, 10}));
-    map.items.push_back(new entity("Rock_2", {12, 6}));
-    map.items.push_back(new entity("Placeholder_1x2", {2, 2}));
-    map.items.push_back(new entity("Placeholder_2x2", {10, 10}));
-    map.items.push_back(new entity("Placeholder_2x2", {7, 8}));
+    // // Place some sample items for the default terrain layout.
+    // map.items.push_back(new entity("Rock_1", {4, 4}));
+    // map.items.push_back(new entity("Rock_2", {7, 10}));
+    // map.items.push_back(new entity("Rock_2", {12, 6}));
+    // map.items.push_back(new entity("Placeholder_1x2", {2, 2}));
+    // map.items.push_back(new entity("Placeholder_2x2", {10, 10}));
+    // map.items.push_back(new entity("Placeholder_2x2", {7, 8}));
 }

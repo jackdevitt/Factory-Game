@@ -1,6 +1,6 @@
 # Map Text Format
 
-Map files live in `maps/` and use three sections:
+Map files live in `src/maps/` and use three sections:
 
 - `[tiles_sparse]` (authored): only real tiles as `col,row,tileType`.
 - `[tiles_dense]` (generated): full matrix including `-1` void tiles.
@@ -45,17 +45,17 @@ Optional palette example:
 ## Bake command
 
 ```powershell
-.\output\MapBaker.exe maps\tutorial_island.txt
-.\output\MapBaker.exe maps\tutorial_archipelago.txt
+.\output\MapBaker.exe src\maps\tutorial_island.txt
+.\output\MapBaker.exe src\maps\tutorial_archipelago.txt
 ```
 
 Optional dimensions:
 
 ```powershell
-.\output\MapBaker.exe maps\my_level.txt 20 20
+.\output\MapBaker.exe src\maps\my_level.txt 20 20
 ```
 
 ## In-Game Map Creator Export
 
 Map creator mode exports `map_creator_export.txt` at repo root.
-That file already follows this same section format and can be moved into `maps/` as needed.
+That file already follows this same section format and can be moved into `src/maps/` as needed.
