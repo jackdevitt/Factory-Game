@@ -74,6 +74,7 @@ void registerEvents() {
 // Params: app - app state to release.
 void cleanup(App& app) {
     map_creator_system::shutdown(app);
+    app.map.clearTilePaletteTextures();
 
     // Free textures and game assets.
     sprite_registry::unloadAssets();

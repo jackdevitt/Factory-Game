@@ -20,6 +20,7 @@ struct Island {
 };
 
 void buildFallbackArchipelagoTiles(Map& map) {
+    map.clearTilePalette();
     map.tiles.clear();
     map.tiles.resize(MAP_ROWS, std::vector<int>(MAP_COLS, 2));
 
@@ -71,6 +72,14 @@ void buildTutorialArchipelago(Map& map) {
     if (!map_text_io::loadDenseTilesFromFile("src/maps/tutorial_archipelago.txt", MAP_ROWS, MAP_COLS, map.tiles, error)) {
         SDL_Log("Failed to load src/maps/tutorial_archipelago.txt dense tiles: %s", error.c_str());
         buildFallbackArchipelagoTiles(map);
+    } else {
+        std::vector<std::string> palettePaths;
+        std::string paletteError;
+        if (map_text_io::loadTilePaletteFromFile("src/maps/tutorial_archipelago.txt", palettePaths, paletteError)) {
+            map.setTilePalettePaths(palettePaths);
+        } else {
+            map.clearTilePalette();
+        }
     }
 
     auto isExitZoneTile = [&](int row, int col) {

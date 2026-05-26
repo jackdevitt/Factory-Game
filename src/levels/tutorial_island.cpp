@@ -13,6 +13,7 @@
 
 namespace {
 void buildFallbackIslandTiles(Map& map) {
+    map.clearTilePalette();
     map.tiles.resize(MAP_ROWS, std::vector<int>(MAP_COLS, 0));
 
     for (int row = 0; row < MAP_ROWS; ++row) {
@@ -32,7 +33,7 @@ void buildFallbackIslandTiles(Map& map) {
 // Purpose: Populate the tutorial island level data.
 void buildTutorialIsland(Map& map) {
     map.levelId = "tutorial_island";
-    map.playerSpawn = {5.0f, 5.0f};
+    map.playerSpawn = {6.0f, 10.0f};
     map.exitZoneStartCol = MAP_COLS - 3;
     map.exitZoneEndCol = MAP_COLS - 1;
     map.exitZoneStartRow = -1;
@@ -45,6 +46,14 @@ void buildTutorialIsland(Map& map) {
     if (!map_text_io::loadDenseTilesFromFile("src/maps/tutorial_island.txt", MAP_ROWS, MAP_COLS, map.tiles, error)) {
         SDL_Log("Failed to load src/maps/tutorial_island.txt dense tiles: %s", error.c_str());
         buildFallbackIslandTiles(map);
+    } else {
+        std::vector<std::string> palettePaths;
+        std::string paletteError;
+        if (map_text_io::loadTilePaletteFromFile("src/maps/tutorial_island.txt", palettePaths, paletteError)) {
+            map.setTilePalettePaths(palettePaths);
+        } else {
+            map.clearTilePalette();
+        }
     }
 
     // // Place some sample items for the default terrain layout.

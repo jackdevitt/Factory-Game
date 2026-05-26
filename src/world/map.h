@@ -23,9 +23,32 @@ struct Map {
     std::string exitTargetLevelId;
 
     std::vector<std::vector<int>> tiles;
+    std::vector<std::string> tilePalettePaths;
+    std::vector<SDL_Texture*> tilePaletteTextures;
     std::vector<entity*> items;
 
+    void clearTilePaletteTextures() {
+        for (SDL_Texture* texture : tilePaletteTextures) {
+            if (texture) {
+                SDL_DestroyTexture(texture);
+            }
+        }
+        tilePaletteTextures.clear();
+    }
+
+    void setTilePalettePaths(const std::vector<std::string>& paths) {
+        clearTilePaletteTextures();
+        tilePalettePaths = paths;
+        tilePaletteTextures.assign(tilePalettePaths.size(), nullptr);
+    }
+
+    void clearTilePalette() {
+        clearTilePaletteTextures();
+        tilePalettePaths.clear();
+    }
+
     ~Map() {
+        clearTilePaletteTextures();
         for (auto e : items) {
             delete e;
         }
