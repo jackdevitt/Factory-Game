@@ -5,6 +5,7 @@ Map files live in `maps/` and use three sections:
 - `[tiles_sparse]` (authored): only real tiles as `col,row,tileType`.
 - `[tiles_dense]` (generated): full matrix including `-1` void tiles.
 - `[tiles_visual]` (generated): human-readable view with blank void spaces.
+- `[tile_palette]` (optional/generated): tileType-to-image-path mapping.
 
 `FactoryGame` loads `[tiles_dense]` at runtime.
 
@@ -32,6 +33,15 @@ Example:
 6,1,2
 ```
 
+Optional palette example:
+
+```txt
+[tile_palette]
+0=environment/tiles/tile1.png
+1=environment/tiles/tile2.png
+2=environment/objects/Rock1(1x1).png
+```
+
 ## Bake command
 
 ```powershell
@@ -44,3 +54,8 @@ Optional dimensions:
 ```powershell
 .\output\MapBaker.exe maps\my_level.txt 20 20
 ```
+
+## In-Game Map Creator Export
+
+Map creator mode exports `map_creator_export.txt` at repo root.
+That file already follows this same section format and can be moved into `maps/` as needed.

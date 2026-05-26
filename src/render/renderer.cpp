@@ -7,6 +7,7 @@
 #include "math/iso_math.h"
 #include "entities/renderable.h"
 #include "assets/sprite_registry.h"
+#include "systems/map_creator_system.h"
 
 #include <algorithm>
 #include <cmath>
@@ -20,8 +21,9 @@ void render(App& app) {
     SDL_SetRenderDrawColor(app.renderer, 18, 18, 24, 255);
     SDL_RenderClear(app.renderer);
 
-    const float cameraX = app.player->tileX;
-    const float cameraY = app.player->tileY;
+    const bool creatorMode = app.mapCreator.enabled;
+    const float cameraX = creatorMode ? app.mapCreator.camera.x : app.player->tileX;
+    const float cameraY = creatorMode ? app.mapCreator.camera.y : app.player->tileY;
 
     const bool hasRowExitZone = app.map.exitZoneStartRow >= 0 &&
         app.map.exitZoneEndRow >= app.map.exitZoneStartRow;
@@ -35,8 +37,10 @@ void render(App& app) {
         ? app.map.exitZoneEndRow
         : MAP_ROWS - 1;
 
-    for (int row = 0; row < MAP_ROWS; ++row) {
-        for (int col = 0; col < MAP_COLS; ++col) {
+    const int rowCount = static_cast<int>(app.map.tiles.size());
+    for (int row = 0; row < rowCount; ++row) {
+        const int colCount = static_cast<int>(app.map.tiles[static_cast<size_t>(row)].size());
+        for (int col = 0; col < colCount; ++col) {
             SDL_FPoint screenPos = worldToScreen(
                 static_cast<float>(col),
                 static_cast<float>(row),
@@ -67,35 +71,43 @@ void render(App& app) {
                 static_cast<float>(TILE_WIDTH),
                 static_cast<float>(TILE_HEIGHT)
             };
-            std::string key = "Tile_" + std::to_string(tileType + 1);
-
-            SDL_RenderTexture(app.renderer, sprite_registry::get(key).texture, nullptr, &dstRect);
-        }
-    }
-
-    std::vector<entity*> itemsToRender;
-    for (auto& item : app.map.items) {
-        itemsToRender.push_back(item);
-    }
-    itemsToRender.push_back(app.player);
-
-    if (!itemsToRender.empty()) {
-        std::sort(itemsToRender.begin(), itemsToRender.end(),
-            [](const entity* a, const entity* b) {
-                if (a->tileX < b->centerPoint.x) {
-                    return (a->centerPoint.x + a->centerPoint.y) < (b->leftCorner.x + b->leftCorner.y);
-                } else {
-                    return (a->centerPoint.x + a->centerPoint.y) < (b->rightCorner.x + b->rightCorner.y);
+            if (creatorMode) {
+                SDL_Texture* texture = map_creator_system::getTextureForTileType(tileType);
+                if (texture) {
+                    SDL_RenderTexture(app.renderer, texture, nullptr, &dstRect);
                 }
+            } else {
+                std::string key = "Tile_" + std::to_string(tileType + 1);
+                SDL_RenderTexture(app.renderer, sprite_registry::get(key).texture, nullptr, &dstRect);
             }
-        );
-
-        for (auto* sprite : itemsToRender) {
-            sprite->draw(cameraX, cameraY);
         }
     }
 
-    if (DEBUG) {
+    if (!creatorMode) {
+        std::vector<entity*> itemsToRender;
+        for (auto& item : app.map.items) {
+            itemsToRender.push_back(item);
+        }
+        itemsToRender.push_back(app.player);
+
+        if (!itemsToRender.empty()) {
+            std::sort(itemsToRender.begin(), itemsToRender.end(),
+                [](const entity* a, const entity* b) {
+                    if (a->tileX < b->centerPoint.x) {
+                        return (a->centerPoint.x + a->centerPoint.y) < (b->leftCorner.x + b->leftCorner.y);
+                    } else {
+                        return (a->centerPoint.x + a->centerPoint.y) < (b->rightCorner.x + b->rightCorner.y);
+                    }
+                }
+            );
+
+            for (auto* sprite : itemsToRender) {
+                sprite->draw(cameraX, cameraY);
+            }
+        }
+    }
+
+    if (DEBUG && !creatorMode) {
         for (const auto& item : app.map.items) {
             if (item->collision != CollisionType::Solid) continue;
 
@@ -143,22 +155,26 @@ void render(App& app) {
         SDL_RenderLine(sprite_registry::getRenderer(), pLeft.x,  pLeft.y,  pTop.x,   pTop.y  );
     }
 
-    float fadeAlpha = 0.0f;
-    if (app.transition.phase == LevelTransitionPhase::FadeOut && app.transition.duration > 0.0f) {
-        fadeAlpha = app.transition.timer / app.transition.duration;
-    } else if (app.transition.phase == LevelTransitionPhase::FadeIn && app.transition.duration > 0.0f) {
-        fadeAlpha = 1.0f - (app.transition.timer / app.transition.duration);
-    }
-    fadeAlpha = std::clamp(fadeAlpha, 0.0f, 1.0f);
+    if (!creatorMode) {
+        float fadeAlpha = 0.0f;
+        if (app.transition.phase == LevelTransitionPhase::FadeOut && app.transition.duration > 0.0f) {
+            fadeAlpha = app.transition.timer / app.transition.duration;
+        } else if (app.transition.phase == LevelTransitionPhase::FadeIn && app.transition.duration > 0.0f) {
+            fadeAlpha = 1.0f - (app.transition.timer / app.transition.duration);
+        }
+        fadeAlpha = std::clamp(fadeAlpha, 0.0f, 1.0f);
 
-    if (fadeAlpha > 0.0f) {
-        SDL_SetRenderDrawBlendMode(app.renderer, SDL_BLENDMODE_BLEND);
-        SDL_SetRenderDrawColor(app.renderer, 0, 0, 0, static_cast<Uint8>(fadeAlpha * 255.0f));
+        if (fadeAlpha > 0.0f) {
+            SDL_SetRenderDrawBlendMode(app.renderer, SDL_BLENDMODE_BLEND);
+            SDL_SetRenderDrawColor(app.renderer, 0, 0, 0, static_cast<Uint8>(fadeAlpha * 255.0f));
 
-        SDL_FRect screenRect = {0.0f, 0.0f, static_cast<float>(WINDOW_WIDTH), static_cast<float>(WINDOW_HEIGHT)};
-        SDL_RenderFillRect(app.renderer, &screenRect);
+            SDL_FRect screenRect = {0.0f, 0.0f, static_cast<float>(WINDOW_WIDTH), static_cast<float>(WINDOW_HEIGHT)};
+            SDL_RenderFillRect(app.renderer, &screenRect);
 
-        SDL_SetRenderDrawBlendMode(app.renderer, SDL_BLENDMODE_NONE);
+            SDL_SetRenderDrawBlendMode(app.renderer, SDL_BLENDMODE_NONE);
+        }
+    } else {
+        map_creator_system::renderOverlay(app);
     }
 
     // Present the frame.

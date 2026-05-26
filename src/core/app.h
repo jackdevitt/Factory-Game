@@ -33,6 +33,17 @@ struct LevelTransition {
     LevelEntrySide entrySide = LevelEntrySide::Unknown;
 };
 
+struct MapCreatorState {
+    bool enabled = false;
+    bool paletteOpen = false;
+    int selectedTileType = 0;
+    int palettePage = 0;
+    SDL_FPoint camera = {0.0f, 0.0f};
+    SDL_Point hoveredTile = {-1, -1};
+    std::string statusText;
+    Uint64 statusUntilTicks = 0;
+};
+
 // Purpose: Holds long-lived SDL handles and game state.
 struct App {
     SDL_Window* window = nullptr;
@@ -42,6 +53,7 @@ struct App {
 
     Player* player;
     Map map;
+    MapCreatorState mapCreator;
     LevelTransition transition;
     bool wasInExitZone = false;
 };

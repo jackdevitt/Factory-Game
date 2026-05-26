@@ -8,6 +8,7 @@
 #include "assets/sprite_registry.h"
 #include "core/config.h"
 #include "levels/level_registry.h"
+#include "systems/map_creator_system.h"
 
 // Purpose: Initialize SDL, create the window/renderer, and load game content.
 // Params: app - app state to initialize.
@@ -45,13 +46,21 @@ bool init(App& app) {
 
     app.player = new Player();
 
-    // Build the initial level layout.
-    const LevelDefinition& level = getDefaultLevel();
-    level.build(app.map);
-    app.player->tileX = app.map.playerSpawn.x;
-    app.player->tileY = app.map.playerSpawn.y;
-    app.player->targetX = app.map.playerSpawn.x;
-    app.player->targetY = app.map.playerSpawn.y;
+    if (MAP_CREATOR) {
+        map_creator_system::initialize(app);
+        app.player->tileX = app.mapCreator.camera.x;
+        app.player->tileY = app.mapCreator.camera.y;
+        app.player->targetX = app.mapCreator.camera.x;
+        app.player->targetY = app.mapCreator.camera.y;
+    } else {
+        // Build the initial level layout.
+        const LevelDefinition& level = getDefaultLevel();
+        level.build(app.map);
+        app.player->tileX = app.map.playerSpawn.x;
+        app.player->tileY = app.map.playerSpawn.y;
+        app.player->targetX = app.map.playerSpawn.x;
+        app.player->targetY = app.map.playerSpawn.y;
+    }
     app.player->calculateDepth();
     return true;
 }
@@ -64,6 +73,8 @@ void registerEvents() {
 // Purpose: Release resources and shut down SDL.
 // Params: app - app state to release.
 void cleanup(App& app) {
+    map_creator_system::shutdown(app);
+
     // Free textures and game assets.
     sprite_registry::unloadAssets();
 

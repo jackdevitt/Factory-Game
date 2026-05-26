@@ -30,6 +30,7 @@ set(SOURCES
 
     # Systems
     src/systems/level_system.cpp
+    src/systems/map_creator_system.cpp
 )
 
 # === SDL3 ===

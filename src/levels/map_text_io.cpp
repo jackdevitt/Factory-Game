@@ -15,6 +15,7 @@ namespace {
 constexpr const char* kSparseSection = "[tiles_sparse]";
 constexpr const char* kDenseSection = "[tiles_dense]";
 constexpr const char* kVisualSection = "[tiles_visual]";
+constexpr const char* kPaletteSection = "[tile_palette]";
 
 struct SparseEntry {
     int col = 0;
@@ -283,6 +284,118 @@ void writeVisualSection(std::ofstream& out, const std::vector<std::vector<int>>&
     }
 }
 
+void writePaletteSection(std::ofstream& out, const std::vector<std::string>& palettePaths) {
+    out << "\n" << kPaletteSection << "\n";
+    for (size_t i = 0; i < palettePaths.size(); ++i) {
+        if (palettePaths[i].empty()) {
+            continue;
+        }
+        out << i << "=" << palettePaths[i] << "\n";
+    }
+}
+
+bool parsePaletteSection(
+    const std::vector<std::string>& lines,
+    std::vector<std::string>& outPalettePaths,
+    std::string& errorOut
+) {
+    bool inPalette = false;
+    bool foundPalette = false;
+    std::vector<std::pair<int, std::string>> entries;
+
+    for (size_t i = 0; i < lines.size(); ++i) {
+        const std::string rawLine = trim(stripComment(lines[i]));
+        if (rawLine.empty()) {
+            continue;
+        }
+
+        if (isSectionHeader(rawLine)) {
+            inPalette = (rawLine == kPaletteSection);
+            foundPalette = foundPalette || inPalette;
+            continue;
+        }
+
+        if (!inPalette) {
+            continue;
+        }
+
+        const size_t eqPos = rawLine.find('=');
+        if (eqPos == std::string::npos) {
+            errorOut = "Invalid tile palette line at " + std::to_string(i + 1) + ". Expected tileType=path";
+            return false;
+        }
+
+        const std::string left = rawLine.substr(0, eqPos);
+        const std::string right = trim(rawLine.substr(eqPos + 1));
+        int tileType = 0;
+        if (!parseIntToken(left, tileType) || tileType < 0) {
+            errorOut = "Invalid tile palette index at line " + std::to_string(i + 1);
+            return false;
+        }
+        if (right.empty()) {
+            errorOut = "Empty tile palette path at line " + std::to_string(i + 1);
+            return false;
+        }
+
+        entries.push_back({tileType, right});
+    }
+
+    if (!foundPalette) {
+        errorOut = "Missing " + std::string(kPaletteSection) + " section.";
+        return false;
+    }
+
+    int maxType = -1;
+    for (const auto& entry : entries) {
+        maxType = std::max(maxType, entry.first);
+    }
+    outPalettePaths.assign(static_cast<size_t>(maxType + 1), "");
+    for (const auto& entry : entries) {
+        outPalettePaths[static_cast<size_t>(entry.first)] = entry.second;
+    }
+
+    return true;
+}
+
+std::vector<SparseEntry> buildSparseFromDense(const std::vector<std::vector<int>>& dense, int voidTile) {
+    std::vector<SparseEntry> entries;
+    for (size_t row = 0; row < dense.size(); ++row) {
+        const auto& rowValues = dense[row];
+        for (size_t col = 0; col < rowValues.size(); ++col) {
+            const int tile = rowValues[col];
+            if (tile == voidTile) {
+                continue;
+            }
+            entries.push_back({static_cast<int>(col), static_cast<int>(row), tile});
+        }
+    }
+    return entries;
+}
+
+bool validateDenseRectangular(
+    const std::vector<std::vector<int>>& denseTiles,
+    std::string& errorOut
+) {
+    if (denseTiles.empty()) {
+        errorOut = "Dense tile matrix is empty.";
+        return false;
+    }
+    const size_t cols = denseTiles.front().size();
+    if (cols == 0) {
+        errorOut = "Dense tile matrix has zero columns.";
+        return false;
+    }
+
+    for (size_t row = 0; row < denseTiles.size(); ++row) {
+        if (denseTiles[row].size() != cols) {
+            errorOut = "Dense tile matrix is not rectangular at row " + std::to_string(row) + ".";
+            return false;
+        }
+    }
+
+    return true;
+}
+
 } // namespace
 
 namespace map_text_io {
@@ -300,6 +413,18 @@ bool loadDenseTilesFromFile(
     }
 
     return parseDenseMatrix(lines, rows, cols, outTiles, errorOut);
+}
+
+bool loadTilePaletteFromFile(
+    const std::string& path,
+    std::vector<std::string>& outPalettePaths,
+    std::string& errorOut
+) {
+    std::vector<std::string> lines;
+    if (!readAllLines(path, lines, errorOut)) {
+        return false;
+    }
+    return parsePaletteSection(lines, outPalettePaths, errorOut);
 }
 
 bool bakeMapFile(
@@ -331,6 +456,58 @@ bool bakeMapFile(
     writeSparseSection(out, entries);
     writeDenseSection(out, dense);
     writeVisualSection(out, dense, voidTile);
+    return true;
+}
+
+bool writeMapFileFromDense(
+    const std::string& path,
+    const std::vector<std::vector<int>>& denseTiles,
+    int voidTile,
+    std::string& errorOut
+) {
+    if (!validateDenseRectangular(denseTiles, errorOut)) {
+        return false;
+    }
+
+    std::vector<SparseEntry> sparse = buildSparseFromDense(denseTiles, voidTile);
+
+    std::ofstream out(path, std::ios::trunc);
+    if (!out.is_open()) {
+        errorOut = "Failed to open map file for write: " + path;
+        return false;
+    }
+
+    out << "# Auto-generated by MapCreator export.\n\n";
+    writeSparseSection(out, sparse);
+    writeDenseSection(out, denseTiles);
+    writeVisualSection(out, denseTiles, voidTile);
+    return true;
+}
+
+bool writeMapFileFromDenseWithPalette(
+    const std::string& path,
+    const std::vector<std::vector<int>>& denseTiles,
+    const std::vector<std::string>& palettePaths,
+    int voidTile,
+    std::string& errorOut
+) {
+    if (!validateDenseRectangular(denseTiles, errorOut)) {
+        return false;
+    }
+
+    std::vector<SparseEntry> sparse = buildSparseFromDense(denseTiles, voidTile);
+
+    std::ofstream out(path, std::ios::trunc);
+    if (!out.is_open()) {
+        errorOut = "Failed to open map file for write: " + path;
+        return false;
+    }
+
+    out << "# Auto-generated by MapCreator export.\n\n";
+    writeSparseSection(out, sparse);
+    writeDenseSection(out, denseTiles);
+    writeVisualSection(out, denseTiles, voidTile);
+    writePaletteSection(out, palettePaths);
     return true;
 }
 

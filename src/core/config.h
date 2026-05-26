@@ -21,3 +21,6 @@ inline constexpr float PLAYER_DRAW_HEIGHT = 80.0f;
 
 //DEBUG MODE (Devs only)
 inline constexpr bool DEBUG = false;
+inline constexpr bool MAP_CREATOR = true;
+inline constexpr const char* MAP_CREATOR_SOURCE_MAP = "";
+inline constexpr const char* MAP_CREATOR_EXPORT_FILE = "map_creator_export.txt";
