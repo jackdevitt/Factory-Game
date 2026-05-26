@@ -32,7 +32,7 @@ void buildFallbackIslandTiles(Map& map) {
 // Purpose: Populate the tutorial island level data.
 void buildTutorialIsland(Map& map) {
     map.levelId = "tutorial_island";
-    map.playerSpawn = {6.0f, 10.0f};
+    map.playerSpawn = {11.0f, 7.0f};
     map.exitZoneStartCol = MAP_COLS - 3;
     map.exitZoneEndCol = MAP_COLS - 1;
     map.exitZoneStartRow = -1;

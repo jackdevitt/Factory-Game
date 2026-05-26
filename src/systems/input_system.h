@@ -106,14 +106,14 @@ private:
 
         float pw = player->footprintTiles.x * player->hitboxScalar.x;
         float ph = player->footprintTiles.y * player->hitboxScalar.y;
-        float px = newX - pw + player->hitboxTransform.x;
+        float px = newX - pw + 0.5f + player->hitboxTransform.x;
         float py = newY - ph + 0.5f + player->hitboxTransform.y;
 
         constexpr float kEdgeEpsilon = 0.0001f;
-        const int minCol = static_cast<int>(std::floor(px));
-        const int maxCol = static_cast<int>(std::floor(px + pw - kEdgeEpsilon));
-        const int minRow = static_cast<int>(std::floor(py));
-        const int maxRow = static_cast<int>(std::floor(py + ph - kEdgeEpsilon));
+        const int minCol = static_cast<int>(std::floor(px + 0.5f));
+        const int maxCol = static_cast<int>(std::floor(px + pw - kEdgeEpsilon + 0.5f));
+        const int minRow = static_cast<int>(std::floor(py + 0.5f));
+        const int maxRow = static_cast<int>(std::floor(py + ph - kEdgeEpsilon + 0.5f));
 
         for (int row = minRow; row <= maxRow; ++row) {
             if (row < 0 || row >= static_cast<int>(tiles.size())) {
@@ -137,7 +137,7 @@ private:
     static bool checkCollision(float newX, float newY, Player* player, const std::vector<entity*>& items) {
         float pw = player->footprintTiles.x * player->hitboxScalar.x;
         float ph = player->footprintTiles.y * player->hitboxScalar.y;
-        float px = newX - pw + player->hitboxTransform.x;
+        float px = newX - pw + 0.5f + player->hitboxTransform.x;
         float py = newY - ph + 0.5f + player->hitboxTransform.y;
 
         for (const auto& item : items) {
@@ -145,7 +145,7 @@ private:
 
             float iw = item->footprintTiles.x * item->hitboxScalar.x;
             float ih = item->footprintTiles.y * item->hitboxScalar.y;
-            float ix = item->tileX - iw + item->hitboxTransform.x;
+            float ix = item->tileX - iw + 0.5f + item->hitboxTransform.x;
             float iy = item->tileY - ih + 0.5f + item->hitboxTransform.y;
 
             if (px < ix + iw &&
