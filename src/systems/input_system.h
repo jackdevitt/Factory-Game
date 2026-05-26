@@ -2,9 +2,12 @@
 #include <unordered_map>
 #include <string>
 #include <memory>
+#include <algorithm>
+#include <cmath>
 #include <SDL3/SDL.h>
 #include "events/event_registry.h"
 #include "entities/renderable.h"
+#include "core/config.h"
 #include "core/app.h"
 
 class input_system {
@@ -54,13 +57,24 @@ public:
             newX = std::clamp(newX, minX, maxX);
             newY = std::clamp(newY, minY, maxY);
 
-            if (!checkCollision(newX, newY, player, app.map.items)) {
+            const bool collidesAtTarget =
+                checkVoidCollision(newX, newY, player, app.map.tiles) ||
+                checkCollision(newX, newY, player, app.map.items);
+
+            if (!collidesAtTarget) {
                 player->targetX = newX;
                 player->targetY = newY;
             } else {
-                if (!checkCollision(newX, player->targetY, player, app.map.items))
+                const bool collidesXOnly =
+                    checkVoidCollision(newX, player->targetY, player, app.map.tiles) ||
+                    checkCollision(newX, player->targetY, player, app.map.items);
+                const bool collidesYOnly =
+                    checkVoidCollision(player->targetX, newY, player, app.map.tiles) ||
+                    checkCollision(player->targetX, newY, player, app.map.items);
+
+                if (!collidesXOnly)
                     player->targetX = newX;
-                if (!checkCollision(player->targetX, newY, player, app.map.items))
+                if (!collidesYOnly)
                     player->targetY = newY;
             }
 
@@ -84,6 +98,41 @@ private:
         {SDLK_SPACE, {"interact", nullptr}},
         {SDLK_E,     {"open_inventory", nullptr}},
     };
+
+    static bool checkVoidCollision(float newX, float newY, Player* player, const std::vector<std::vector<int>>& tiles) {
+        if (tiles.empty()) {
+            return false;
+        }
+
+        float pw = player->footprintTiles.x * player->hitboxScalar.x;
+        float ph = player->footprintTiles.y * player->hitboxScalar.y;
+        float px = newX - pw + player->hitboxTransform.x;
+        float py = newY - ph + 0.5f + player->hitboxTransform.y;
+
+        constexpr float kEdgeEpsilon = 0.0001f;
+        const int minCol = static_cast<int>(std::floor(px));
+        const int maxCol = static_cast<int>(std::floor(px + pw - kEdgeEpsilon));
+        const int minRow = static_cast<int>(std::floor(py));
+        const int maxRow = static_cast<int>(std::floor(py + ph - kEdgeEpsilon));
+
+        for (int row = minRow; row <= maxRow; ++row) {
+            if (row < 0 || row >= static_cast<int>(tiles.size())) {
+                return true;
+            }
+
+            const auto& rowTiles = tiles[static_cast<size_t>(row)];
+            for (int col = minCol; col <= maxCol; ++col) {
+                if (col < 0 || col >= static_cast<int>(rowTiles.size())) {
+                    return true;
+                }
+                if (rowTiles[static_cast<size_t>(col)] == VOID_TILE) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 
     static bool checkCollision(float newX, float newY, Player* player, const std::vector<entity*>& items) {
         float pw = player->footprintTiles.x * player->hitboxScalar.x;

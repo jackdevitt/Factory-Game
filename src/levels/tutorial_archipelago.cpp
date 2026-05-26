@@ -4,9 +4,12 @@
 #include "levels/tutorial_archipelago.h"
 
 #include "core/config.h"
+#include "levels/map_text_io.h"
 #include "world/map.h"
 #include "entities/entity.h"
 
+#include <SDL3/SDL.h>
+#include <string>
 #include <vector>
 
 namespace {
@@ -15,20 +18,8 @@ struct Island {
     int row;
     int radius;
 };
-}
 
-// Purpose: Populate the tutorial archipelago level data.
-void buildTutorialArchipelago(Map& map) {
-    map.levelId = "tutorial_archipelago";
-    map.playerSpawn = {2.0f, 2.0f};
-    map.exitZoneStartCol = 0;
-    map.exitZoneEndCol = 2;
-    map.exitZoneStartRow = -1;
-    map.exitZoneEndRow = -1;
-    map.exitZoneColor = {60, 170, 90, 255};
-    map.exitTargetLevelId = "tutorial_island";
-    map.items.clear();
-
+void buildFallbackArchipelagoTiles(Map& map) {
     map.tiles.clear();
     map.tiles.resize(MAP_ROWS, std::vector<int>(MAP_COLS, 2));
 
@@ -60,6 +51,26 @@ void buildTutorialArchipelago(Map& map) {
 
             map.tiles[row][col] = tileType;
         }
+    }
+}
+}
+
+// Purpose: Populate the tutorial archipelago level data.
+void buildTutorialArchipelago(Map& map) {
+    map.levelId = "tutorial_archipelago";
+    map.playerSpawn = {2.0f, 2.0f};
+    map.exitZoneStartCol = 0;
+    map.exitZoneEndCol = 2;
+    map.exitZoneStartRow = -1;
+    map.exitZoneEndRow = -1;
+    map.exitZoneColor = {60, 170, 90, 255};
+    map.exitTargetLevelId = "tutorial_island";
+    map.items.clear();
+
+    std::string error;
+    if (!map_text_io::loadDenseTilesFromFile("maps/tutorial_archipelago.txt", MAP_ROWS, MAP_COLS, map.tiles, error)) {
+        SDL_Log("Failed to load maps/tutorial_archipelago.txt dense tiles: %s", error.c_str());
+        buildFallbackArchipelagoTiles(map);
     }
 
     auto isExitZoneTile = [&](int row, int col) {

@@ -8,6 +8,7 @@ inline int WINDOW_HEIGHT = 0;
 
 inline constexpr int MAP_ROWS = 20;
 inline constexpr int MAP_COLS = 20;
+inline constexpr int VOID_TILE = -1;
 
 inline constexpr float PLAYER_SPEED = 5.0f;
 

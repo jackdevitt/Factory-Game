@@ -4,8 +4,30 @@
 #include "levels/tutorial_island.h"
 
 #include "core/config.h"
+#include "levels/map_text_io.h"
 #include "world/map.h"
 #include "entities/entity.h"
+
+#include <SDL3/SDL.h>
+#include <string>
+
+namespace {
+void buildFallbackIslandTiles(Map& map) {
+    map.tiles.resize(MAP_ROWS, std::vector<int>(MAP_COLS, 0));
+
+    for (int row = 0; row < MAP_ROWS; ++row) {
+        for (int col = 0; col < MAP_COLS; ++col) {
+            if ((row + col) % 7 == 0) {
+                map.tiles[row][col] = 2;
+            } else if ((row + col) % 11 == 0) {
+                map.tiles[row][col] = 3;
+            } else {
+                map.tiles[row][col] = 1;
+            }
+        }
+    }
+}
+}
 
 // Purpose: Populate the tutorial island level data.
 void buildTutorialIsland(Map& map) {
@@ -19,20 +41,10 @@ void buildTutorialIsland(Map& map) {
     map.exitTargetLevelId = "tutorial_archipelago";
     map.items.clear();
 
-    // Allocate and fill the map grid with default tiles.
-    map.tiles.resize(MAP_ROWS, std::vector<int>(MAP_COLS, 0));
-
-    for (int row = 0; row < MAP_ROWS; ++row) {
-        for (int col = 0; col < MAP_COLS; ++col) {
-            // Simple pattern to vary tile types.
-            if ((row + col) % 7 == 0) {
-                map.tiles[row][col] = 2;
-            } else if ((row + col) % 11 == 0) {
-                map.tiles[row][col] = 3;
-            } else {
-                map.tiles[row][col] = 1;
-            }
-        }
+    std::string error;
+    if (!map_text_io::loadDenseTilesFromFile("maps/tutorial_island.txt", MAP_ROWS, MAP_COLS, map.tiles, error)) {
+        SDL_Log("Failed to load maps/tutorial_island.txt dense tiles: %s", error.c_str());
+        buildFallbackIslandTiles(map);
     }
 
     // Place some sample items for the default terrain layout.

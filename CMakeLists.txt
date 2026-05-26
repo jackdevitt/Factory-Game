@@ -24,6 +24,7 @@ set(SOURCES
 
     # Levels
     src/levels/level_registry.cpp
+    src/levels/map_text_io.cpp
     src/levels/tutorial_archipelago.cpp
     src/levels/tutorial_island.cpp
 
@@ -40,6 +41,11 @@ include_directories(${SDL3_INCLUDE_DIR})
 
 # === Build executable ===
 add_executable(FactoryGame ${SOURCES})
+
+add_executable(MapBaker
+    src/levels/map_baker.cpp
+    src/levels/map_text_io.cpp
+)
 
 # === Link libraries ===
 target_link_libraries(FactoryGame
@@ -64,4 +70,12 @@ add_custom_target(copy_assets ALL
     COMMENT "Copying assets..."
 )
 
-add_dependencies(FactoryGame copy_assets)
+add_custom_target(copy_maps ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        ${CMAKE_SOURCE_DIR}/maps
+        ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/maps
+    COMMENT "Copying maps..."
+)
+
+add_dependencies(FactoryGame copy_assets copy_maps)
+add_dependencies(MapBaker copy_maps)

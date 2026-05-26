@@ -48,6 +48,10 @@ void render(App& app) {
             const float centerY = std::round(screenPos.y + WINDOW_HEIGHT / 2.0f);
 
             int tileType = app.map.tiles[row][col];
+            if (tileType == VOID_TILE) {
+                continue;
+            }
+
             bool isExitTile = false;
             if (hasExitZone) {
                 if (useRowExitZone) {
