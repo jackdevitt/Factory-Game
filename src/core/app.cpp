@@ -35,8 +35,6 @@ bool init(App& app) {
         return false;
     }
 
-    registerEvents();
-
     sprite_registry::setRenderer(app.renderer);
 
     if (!sprite_registry::loadAssets()) {
@@ -55,11 +53,6 @@ bool init(App& app) {
     app.player->calculateDepth();
     return true;
 }
-
-void registerEvents() {
-    //REGISTER ALL EVENTS HERE
-}
-
 
 // Purpose: Release resources and shut down SDL.
 // Params: app - app state to release.

@@ -4,9 +4,13 @@
 #include "core/app.h"
 #include "core/config.h"
 #include "systems/input_system.h"
+#include "events/event_registry.h"
+#include "events/toggle_inventory.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+
+bool paused = false;
 
 void handleInput(App& app, float deltaTime);
 void update(App& app, float deltaTime);
@@ -17,6 +21,10 @@ void updateSprites(App& app, float deltaTime) {
         item->update(deltaTime);
     }
     app.player->update(deltaTime);
+}
+
+void registerEvents() {
+    event_registry::registerEvent(std::make_shared<toggle_inventory>(&paused));
 }
 
 // Purpose: Run the main game loop.
@@ -33,6 +41,8 @@ int main(int argc, char* argv[]) {
         cleanup(app);
         return 1;
     }
+
+    registerEvents();
 
     // Track frame timing for delta time.
     Uint64 previousTicks = SDL_GetPerformanceCounter();
@@ -56,9 +66,11 @@ int main(int argc, char* argv[]) {
                 input_system::handleKey(event.key.key);
         }
 
-        input_system::handleMovement(app.player, deltaTime, app);
-        updateSprites(app, deltaTime);
-        render(app);
+        if (!paused) {
+            input_system::handleMovement(app.player, deltaTime, app);
+            updateSprites(app, deltaTime);
+            render(app);
+        }
     }
 
     // Shutdown and release resources.

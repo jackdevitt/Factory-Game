@@ -2,6 +2,7 @@
 #include <unordered_map>
 #include <string>
 #include <memory>
+#include <algorithm>
 #include <SDL3/SDL.h>
 #include "events/event_registry.h"
 #include "entities/renderable.h"
@@ -9,20 +10,12 @@
 
 class input_system {
 public:
-    struct binding {
-        std::string eventId;
-        std::shared_ptr<void> data;
-    };
-
-    template<typename T>
-    static binding make_binding(std::string eventId, T data) {
-        return {eventId, std::make_shared<T>(data)};
-    }
 
     static void handleKey(SDL_Keycode key) {
         auto it = bindings.find(key);
-        if (it != bindings.end())
-            event_registry::invoke<renderable>(it->second.eventId, it->second.data.get());
+        if (it != bindings.end()) {
+            event_registry::invoke(it->second);
+        }
     }
 
     static void handleMovement(Player* player, float deltaTime, const App& app) {
@@ -80,9 +73,8 @@ public:
     } 
 
 private:
-    static inline std::unordered_map<SDL_Keycode, binding> bindings = {
-        {SDLK_SPACE, {"interact", nullptr}},
-        {SDLK_E,     {"open_inventory", nullptr}},
+    static inline std::unordered_map<SDL_Keycode, std::string> bindings = {
+        {SDLK_E, "toggle_inventory"}
     };
 
     static bool checkCollision(float newX, float newY, Player* player, const std::vector<entity*>& items) {

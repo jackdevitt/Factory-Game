@@ -3,6 +3,7 @@
 #include "renderable.h"
 #include "animator.h"
 #include "events/event_registry.h"
+#include "events/subscriber_event.h"
 #include "assets/sprite_registry.h"
 #include "math/coordinate.h"
 #include "assets/collision_type.h"
@@ -65,9 +66,11 @@ public:
     }
 
     virtual ~entity() {
-        for (auto& eventId : subscriptions) {
-            auto e = event_registry::get<entity>(eventId);
-            if (e) e->unsubscribe(this);
+        for (const auto& eventId : subscriptions) {
+            auto e = event_registry::get<subscriber_event>(eventId);
+            if (e) {
+                e -> unsubscribe(this);
+            }
         }
         delete sprite;
         delete anim;
@@ -107,7 +110,7 @@ public:
     }
 
     void subscribe(const std::string& eventId) {
-        auto e = event_registry::get<entity>(eventId);
+        auto e = event_registry::get<subscriber_event>(eventId);
         if (e) {
             e->subscribe(this);
             subscriptions.push_back(eventId);

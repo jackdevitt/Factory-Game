@@ -1,28 +1,37 @@
 #pragma once
+
 #include <unordered_map>
 #include <memory>
-#include <string>
-#include "event.h"
+
+#include "event_base.h"
 
 class event_registry {
 public:
-    static void registerEvent(const std::string& id, std::shared_ptr<void> e) {
-        events[id] = e;
+
+    static void registerEvent(std::shared_ptr<event_base> e) {
+        events[e->id] = e;
     }
 
-    template<typename T>
-    static std::shared_ptr<event<T>> get(const std::string& id) {
-        auto it = events.find(id);
-        if (it == events.end()) return nullptr;
-        return std::static_pointer_cast<event<T>>(it->second);
-    }
-
-    template<typename T>
     static void invoke(const std::string& id, void* data = nullptr) {
-        auto e = get<T>(id);
-        if (e) e->invoke(data);
+        auto it = events.find(id);
+        if (it != events.end()) {
+            it->second->invoke(data);
+        }
+    }
+
+    template<typename T>
+    static std::shared_ptr<T> get(const std::string& id) {
+        auto it = events.find(id);
+
+        if (it == events.end()) {
+            return nullptr;
+        }
+
+        return std::dynamic_pointer_cast<T>(
+            it->second
+        );
     }
 
 private:
-    static inline std::unordered_map<std::string, std::shared_ptr<void>> events;
+    static inline std::unordered_map<std::string, std::shared_ptr<event_base>> events;
 };

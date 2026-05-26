@@ -51,8 +51,6 @@ struct App {
 // Returns: true when initialization succeeds, false otherwise.
 bool init(App& app);
 
-void registerEvents();
-
 // Purpose: Tear down app resources and SDL state.
 // Params: app - app state to release.
 void cleanup(App& app);
