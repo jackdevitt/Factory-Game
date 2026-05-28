@@ -5,6 +5,7 @@
 
 #include "core/config.h"
 #include "levels/map_text_io.h"
+#include "levels/world_builder_items.h"
 #include "world/map.h"
 #include "entities/entity.h"
 
@@ -72,6 +73,8 @@ void buildTutorialArchipelago(Map& map) {
         SDL_Log("Failed to load src/maps/tutorial_archipelago.txt sparse tiles: %s", error.c_str());
         buildFallbackArchipelagoTiles(map);
     }
+
+    world_builder_items::appendCollidableItemsFromTiles(map);
 
     auto isExitZoneTile = [&](int row, int col) {
         const bool hasRowExitZone = map.exitZoneStartRow >= 0 &&

@@ -5,6 +5,7 @@
 
 #include "core/config.h"
 #include "levels/map_text_io.h"
+#include "levels/world_builder_items.h"
 #include "world/map.h"
 #include "entities/entity.h"
 
@@ -46,6 +47,8 @@ void buildTutorialIsland(Map& map) {
         SDL_Log("Failed to load src/maps/tutorial_island.txt sparse tiles: %s", error.c_str());
         buildFallbackIslandTiles(map);
     }
+
+    world_builder_items::appendCollidableItemsFromTiles(map);
 
     // // Place some sample items for the default terrain layout.
     // map.items.push_back(new entity("Rock_1", {4, 4}));

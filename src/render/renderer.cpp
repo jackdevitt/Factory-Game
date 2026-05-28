@@ -78,6 +78,16 @@ void render(App& app) {
                     SDL_RenderTexture(app.renderer, texture, nullptr, &dstRect);
                 }
             } else {
+                const std::string& spriteKey = sprite_registry::getEnvironmentTileKey(tileType);
+                if (!spriteKey.empty()) {
+                    try {
+                        if (sprite_registry::get(spriteKey).collision != CollisionType::None) {
+                            continue;
+                        }
+                    } catch (const std::exception&) {
+                    }
+                }
+
                 SDL_Texture* tileTexture = map_creator_system::getTextureForTileType(tileType);
                 if (!tileTexture) {
                     const std::string key = "Tile_" + std::to_string(tileType + 1);
