@@ -6,15 +6,17 @@
 #include "systems/input_system.h"
 #include "events/event_registry.h"
 #include "events/toggle_inventory.h"
+#include "renderer/layer_manager.h"
+#include "renderer/main_layer.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include <vector>
 
 bool paused = false;
 
 void handleInput(App& app, float deltaTime);
 void update(App& app, float deltaTime);
-void render(App& app);
 
 void updateSprites(App& app, float deltaTime) {
     for (auto item : app.map.items) {
@@ -24,7 +26,7 @@ void updateSprites(App& app, float deltaTime) {
 }
 
 void registerEvents() {
-    event_registry::registerEvent(std::make_shared<toggle_inventory>(&paused));
+    event_registry::registerEvent(std::make_shared<toggle_inventory>());
 }
 
 // Purpose: Run the main game loop.
@@ -42,6 +44,9 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    static MainLayer mainLayer;
+
+    layer_manager::addLayer(&mainLayer);
     registerEvents();
 
     // Track frame timing for delta time.
@@ -69,8 +74,12 @@ int main(int argc, char* argv[]) {
         if (!paused) {
             input_system::handleMovement(app.player, deltaTime, app);
             updateSprites(app, deltaTime);
-            render(app);
         }
+
+        for (auto* layer : layer_manager::getLayers()) {
+            layer->render(app);
+        }
+        SDL_RenderPresent(app.renderer);
     }
 
     // Shutdown and release resources.

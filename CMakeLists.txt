@@ -18,10 +18,6 @@ set(SOURCES
     # Core
     src/core/app.cpp
 
-    # Render
-    src/render/renderer.cpp
-
-
     # Levels
     src/levels/level_registry.cpp
     src/levels/tutorial_archipelago.cpp
