@@ -15,7 +15,6 @@ protected:
 
     void execute(void* data) override {
         inventory_open = !(inventory_open);
-        std::cout << "inventory_open: " << inventory_open << "\n";
         if (inventory_open) {
             layer_manager::addLayer(&inventoryLayer);
         } else {

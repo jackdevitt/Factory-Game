@@ -5,7 +5,7 @@
 
 #include "core/app.h"
 
-#include "assets/sprite_registry.h"
+#include "assets/sprite/sprite_registry.h"
 #include "core/config.h"
 #include "levels/level_registry.h"
 

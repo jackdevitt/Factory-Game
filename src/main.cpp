@@ -8,6 +8,7 @@
 #include "events/toggle_inventory.h"
 #include "renderer/layer_manager.h"
 #include "renderer/main_layer.h"
+#include "assets/font/font_registry.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -37,6 +38,9 @@ int main(int argc, char* argv[]) {
     (void)argv;
 
     App app;
+
+    TTF_Init();
+    font_registry::load("ui", "assets/fonts/Montserrat-Regular.ttf", 64);
 
     // Initialize SDL and game state.
     if (!init(app)) {
@@ -83,6 +87,8 @@ int main(int argc, char* argv[]) {
     }
 
     // Shutdown and release resources.
+    font_registry::cleanup();
+    TTF_Quit();
     cleanup(app);
     return 0;
 }

@@ -3,7 +3,7 @@
 #include "core/config.h"
 #include "math/iso_math.h"
 #include "entities/renderable.h"
-#include "assets/sprite_registry.h"
+#include "assets/sprite/sprite_registry.h"
 #include "layer.h"
 
 #include <algorithm>

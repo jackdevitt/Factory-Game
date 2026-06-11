@@ -4,9 +4,9 @@
 #include "animator.h"
 #include "events/event_registry.h"
 #include "events/subscriber_event.h"
-#include "assets/sprite_registry.h"
+#include "assets/sprite/sprite_registry.h"
 #include "math/coordinate.h"
-#include "assets/collision_type.h"
+#include "assets/sprite/collision_type.h"
 #include <vector>
 #include <string>
 

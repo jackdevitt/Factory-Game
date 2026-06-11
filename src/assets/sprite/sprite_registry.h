@@ -43,7 +43,7 @@ class sprite_registry {
         static inline SDL_Renderer* renderer = nullptr;
 
         static bool loadSpriteSheet(SpriteData& data) {
-            data.texture = IMG_LoadTexture(renderer, ("images/" + data.spriteKey).c_str());
+            data.texture = IMG_LoadTexture(renderer, ("assets/images/" + data.spriteKey).c_str());
             if (!data.texture) {
                 SDL_Log("Failed to load texture %s: %s", data.spriteKey.c_str(), SDL_GetError());
                 return false;
