@@ -15,13 +15,6 @@ set(SOURCES
     # Entry point
     src/main.cpp
 
-    # Core
-    src/core/app.cpp
-
-    # Render
-    src/render/renderer.cpp
-
-
     # Levels
     src/levels/level_registry.cpp
     src/levels/tutorial_archipelago.cpp
@@ -35,6 +28,7 @@ set(SOURCES
 set(SDL3_INCLUDE_DIR "${CMAKE_SOURCE_DIR}/include")
 set(SDL3_LIBRARY "${CMAKE_SOURCE_DIR}/lib/libSDL3.a")
 set(SDL3_IMAGE_LIBRARY "${CMAKE_SOURCE_DIR}/lib/libSDL3_image.a")
+set(SDL3_TTF_BUNDLE "${CMAKE_SOURCE_DIR}/lib/libsdl3_ttf_bundle.a")
 
 include_directories(${SDL3_INCLUDE_DIR})
 
@@ -44,6 +38,7 @@ add_executable(FactoryGame ${SOURCES})
 # === Link libraries ===
 target_link_libraries(FactoryGame
     ${SDL3_IMAGE_LIBRARY}
+    ${SDL3_TTF_BUNDLE}
     ${SDL3_LIBRARY}
     winmm
     imm32
@@ -54,13 +49,15 @@ target_link_libraries(FactoryGame
     shell32
     ole32
     hid
+    rpcrt4
+    dwrite
 )
 
 # === Copy assets (runs every build) ===
 add_custom_target(copy_assets ALL
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-        ${CMAKE_SOURCE_DIR}/images
-        ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/images
+        ${CMAKE_SOURCE_DIR}/assets
+        ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/assets
     COMMENT "Copying assets..."
 )
 

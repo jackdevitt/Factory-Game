@@ -2,30 +2,22 @@
 #include <unordered_map>
 #include <string>
 #include <memory>
+#include <algorithm>
 #include <SDL3/SDL.h>
 #include "events/event_registry.h"
 #include "entities/renderable.h"
-#include "core/app.h"
 
 class input_system {
 public:
-    struct binding {
-        std::string eventId;
-        std::shared_ptr<void> data;
-    };
-
-    template<typename T>
-    static binding make_binding(std::string eventId, T data) {
-        return {eventId, std::make_shared<T>(data)};
-    }
 
     static void handleKey(SDL_Keycode key) {
         auto it = bindings.find(key);
-        if (it != bindings.end())
-            event_registry::invoke<renderable>(it->second.eventId, it->second.data.get());
+        if (it != bindings.end()) {
+            event_registry::invoke(it->second);
+        }
     }
 
-    static void handleMovement(Player* player, float deltaTime, const App& app) {
+    static void handleMovement(Player* player, float deltaTime) {
         const bool* keys = SDL_GetKeyboardState(nullptr);
 
         float dx = 0.0f, dy = 0.0f;
@@ -54,13 +46,13 @@ public:
             newX = std::clamp(newX, minX, maxX);
             newY = std::clamp(newY, minY, maxY);
 
-            if (!checkCollision(newX, newY, player, app.map.items)) {
+            if (!checkCollision(newX, newY, player, game_state::map.items)) {
                 player->targetX = newX;
                 player->targetY = newY;
             } else {
-                if (!checkCollision(newX, player->targetY, player, app.map.items))
+                if (!checkCollision(newX, player->targetY, player, game_state::map.items))
                     player->targetX = newX;
-                if (!checkCollision(player->targetX, newY, player, app.map.items))
+                if (!checkCollision(player->targetX, newY, player, game_state::map.items))
                     player->targetY = newY;
             }
 
@@ -80,9 +72,12 @@ public:
     } 
 
 private:
-    static inline std::unordered_map<SDL_Keycode, binding> bindings = {
-        {SDLK_SPACE, {"interact", nullptr}},
-        {SDLK_E,     {"open_inventory", nullptr}},
+    static inline std::unordered_map<SDL_Keycode, std::string> bindings = {
+        {SDLK_E, "toggle_inventory"},
+        {SDLK_ESCAPE, "toggle_pause"},
+        {SDLK_T, "gimmie_iron"},
+        {SDLK_Y, "take_ma_iron"},
+        {SDLK_U, "gimmie_copper"}
     };
 
     static bool checkCollision(float newX, float newY, Player* player, const std::vector<entity*>& items) {

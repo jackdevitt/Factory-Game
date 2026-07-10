@@ -1,0 +1,45 @@
+// File: src/core/game_state.h
+#pragma once
+
+#include <SDL3/SDL.h>
+#include "entities/player.h"
+#include "world/map.h"
+#include "config.h"
+#include "systems/inventory_system.h"
+#include <string>
+
+enum class LevelTransitionPhase {
+    None,
+    FadeOut,
+    FadeIn
+};
+
+enum class LevelEntrySide {
+    Unknown,
+    Left,
+    Right,
+    Up,
+    Down
+};
+
+struct LevelTransition {
+    LevelTransitionPhase phase = LevelTransitionPhase::None;
+    float timer = 0.0f;
+    float duration = 0.35f;
+    std::string targetLevelId;
+    LevelEntrySide entrySide = LevelEntrySide::Unknown;
+};
+
+namespace game_state {
+    inline SDL_Window* window = nullptr;
+    inline SDL_Renderer* renderer = nullptr;
+
+    inline bool running = true;
+    inline bool paused = false;
+
+    inline Player* player = nullptr;
+    inline Map map;
+    inline LevelTransition transition;
+    inline Inventory inventory{INVENTORY_CAPACITY};
+    inline bool wasInExitZone = false;
+}
