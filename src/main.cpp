@@ -73,8 +73,7 @@ int main(int argc, char* argv[]) {
     // Layers, events, items
     static MainLayer mainLayer;
     layer_manager::addLayer(&mainLayer);
-    registerEvents();
-    registerItems();
+    initRegistry();
 
     // Main loop
     Uint64 previousTicks = SDL_GetPerformanceCounter();
@@ -93,6 +92,10 @@ int main(int argc, char* argv[]) {
             }
             if (event.type == SDL_EVENT_KEY_DOWN)
                 input_system::handleKey(event.key.key);
+            if (event.type == SDL_EVENT_MOUSE_MOTION)
+                input_system::handleMouseMotion(event.motion.x, event.motion.y);
+            if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
+                input_system::handleMouseButton(event.button.button, event.button.x, event.button.y);
         }
 
         if (!game_state::paused) {

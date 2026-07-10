@@ -42,4 +42,5 @@ void buildTutorialIsland(Map& map) {
     map.items.push_back(new entity("Placeholder_1x2", {2, 2}));
     map.items.push_back(new entity("Placeholder_2x2", {10, 10}));
     map.items.push_back(new entity("Placeholder_2x2", {7, 8}));
+    map.items.push_back(new entity("Placeholder_Building", {15, 15}));
 }

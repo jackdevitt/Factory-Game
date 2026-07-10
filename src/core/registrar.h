@@ -4,6 +4,7 @@
 #include "events/event_registry.h"
 #include "events/toggle_inventory.h"
 #include "events/toggle_pause.h"
+#include "events/toggle_build.h"
 #include "events/gimmie_iron.h"
 #include "events/take_ma_iron.h"
 #include "events/gimmie_copper.h"
@@ -13,9 +14,14 @@
 #include "items/iron.h"
 #include "items/copper.h"
 
+//Buildings
+#include "entities/buildings/building_registry.h"
+#include "entities/buildings/placeholder_building.h"
+
 void registerEvents() {
     event_registry::registerEvent(std::make_shared<toggle_inventory>());
     event_registry::registerEvent(std::make_shared<toggle_pause>());
+    event_registry::registerEvent(std::make_shared<toggle_build>());
     event_registry::registerEvent(std::make_shared<gimmie_iron>());
     event_registry::registerEvent(std::make_shared<take_ma_iron>());
     event_registry::registerEvent(std::make_shared<gimmie_copper>());
@@ -29,7 +35,17 @@ void registerItems() {
     game_state::inventory.itemMap["copper"] = ItemEntry{};
 }
 
+void registerBuildings() {
+    building_registry::registerBuilding("Placeholder_Building", BuildingInfo{
+        "Placeholder_Building", //ID
+        "placeholders", //GROUP NAME
+        {{"iron", 100}, {"copper", 50}}, //MATERIAL COST
+        [](coordinate tile) { return new placeholder_building(tile); } //ALWAYS INCLUDE THIS LINE
+    });
+}
+
 void initRegistry() {
     registerEvents();
     registerItems();
+    registerBuildings();
 }

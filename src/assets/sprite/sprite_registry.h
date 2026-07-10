@@ -79,7 +79,8 @@ class sprite_registry {
             // PLACEHOLDERS
             {"Placeholder_1x2", {"placeholders/1x2pHolder(1x2).png", 96, 122, {18.0f, 0.5f}, {1.0f, 2.0f}, {0.1f, 0.1f, 0.9f, 0.9f}, CollisionType::Solid}},
             {"Placeholder_2x2", {"placeholders/2x2TestCube.png", 128, 102, {0.0f, 0.0f}, {2.0f, 2.0f}, {0.1f, 0.1f, 0.9f, 0.9f}, CollisionType::Solid}},
-        
+            {"Placeholder_Building", {"placeholders/rotator.png", 128, 102, {0.0f, 0.0f}, {2.0f, 2.0f}, {0.1f, 0.1f, 0.9f, 0.9f}, CollisionType::Solid}},
+
             //UI
             {"ui_iron", {"items/iron.png", 95, 95, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None}},
             {"ui_copper", {"items/copper.png", 95, 95, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None}}

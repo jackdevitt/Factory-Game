@@ -2,6 +2,7 @@
 #pragma once
 #include "items/slot.h"
 #include "items/item_registry.h"
+#include "entities/buildings/item_cost.h"
 #include "core/config.h"
 #include <vector>
 #include <optional>
@@ -87,5 +88,18 @@ struct Inventory {
         }
 
         return remaining;
+    }
+
+    bool hasItem(const std::string& id, int amount) const {
+        auto it = itemMap.find(id);
+        if (it == itemMap.end()) return false;
+        return it->second.total >= amount;
+    }
+
+    bool hasItems(const std::vector<ItemCost>& costs) const {
+        for (const auto& cost : costs) {
+            if (!hasItem(cost.itemId, cost.amount)) return false;
+        }
+        return true;
     }
 };
