@@ -16,6 +16,7 @@ protected:
     void execute(void* data) override {
         inventory_open = !(inventory_open);
         if (inventory_open) {
+            layer_manager::scrub();
             layer_manager::addLayer(&inventoryLayer);
         } else {
             layer_manager::removeLayer(&inventoryLayer);

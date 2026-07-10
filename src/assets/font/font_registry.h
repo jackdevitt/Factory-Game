@@ -41,6 +41,27 @@ namespace font_registry {
         SDL_DestroySurface(surface);
     }
 
+    inline void drawTextRight(SDL_Renderer* r, const std::string& fontId, const std::string& text, float right, float bottom, SDL_Color color = {255, 255, 255, 255}) {
+        TTF_Font* font = get(fontId);
+        if (!font) return;
+
+        SDL_Surface* surface = TTF_RenderText_Blended(font, text.c_str(), 0, color);
+        if (!surface) return;
+
+        SDL_Texture* texture = SDL_CreateTextureFromSurface(r, surface);
+        if (texture) {
+            SDL_FRect rect = {
+                right - surface->w,   // right-aligned
+                bottom - surface->h,  // bottom-aligned
+                (float)surface->w,
+                (float)surface->h
+            };
+            SDL_RenderTexture(r, texture, nullptr, &rect);
+            SDL_DestroyTexture(texture);
+        }
+        SDL_DestroySurface(surface);
+    }
+
     inline void cleanup() {
         for (auto& [id, font] : fonts)
             TTF_CloseFont(font);

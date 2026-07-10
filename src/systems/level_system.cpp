@@ -3,7 +3,7 @@
 
 #include "systems/level_system.h"
 
-#include "core/app.h"
+#include "core/game_state.h"
 #include "core/config.h"
 #include "levels/level_registry.h"
 
@@ -35,21 +35,21 @@ int resolveExitEndRow(const Map& map) {
     return MAP_ROWS - 1;
 }
 
-bool isPlayerInExitZone(const App& app) {
-    if (!hasExitZone(app.map)) {
+bool isPlayerInExitZone() {
+    if (!hasExitZone(game_state::map)) {
         return false;
     }
 
-    if (usesRowExitZone(app.map)) {
-        const int exitEndRow = resolveExitEndRow(app.map);
-        return app.player->tileY >= static_cast<float>(app.map.exitZoneStartRow) &&
-            app.player->tileY <= static_cast<float>(exitEndRow + 1);
+    if (usesRowExitZone(game_state::map)) {
+        const int exitEndRow = resolveExitEndRow(game_state::map);
+        return game_state::player->tileY >= static_cast<float>(game_state::map.exitZoneStartRow) &&
+            game_state::player->tileY <= static_cast<float>(exitEndRow + 1);
     }
 
-    if (app.map.exitZoneStartCol >= 0) {
-        const int exitEndCol = resolveExitEndCol(app.map);
-        return app.player->tileX >= static_cast<float>(app.map.exitZoneStartCol) &&
-            app.player->tileX <= static_cast<float>(exitEndCol + 1);
+    if (game_state::map.exitZoneStartCol >= 0) {
+        const int exitEndCol = resolveExitEndCol(game_state::map);
+        return game_state::player->tileX >= static_cast<float>(game_state::map.exitZoneStartCol) &&
+            game_state::player->tileX <= static_cast<float>(exitEndCol + 1);
     }
 
     return false;
@@ -119,13 +119,13 @@ SDL_FPoint resolveEntrySpawn(const Map& map, LevelEntrySide entrySide) {
     return spawn;
 }
 
-void applyPlayerSpawn(App& app, const SDL_FPoint& spawn) {
-    app.player->tileX = spawn.x;
-    app.player->tileY = spawn.y;
-    app.wasInExitZone = isPlayerInExitZone(app);
+void applyPlayerSpawn(const SDL_FPoint& spawn) {
+    game_state::player->tileX = spawn.x;
+    game_state::player->tileY = spawn.y;
+    game_state::wasInExitZone = isPlayerInExitZone();
 }
 
-bool switchLevel(App& app, const std::string& levelId, LevelEntrySide entrySide) {
+bool switchLevel(const std::string& levelId, LevelEntrySide entrySide) {
     
     const LevelDefinition* level = findLevelById(levelId);
     if (!level) {
@@ -133,62 +133,62 @@ bool switchLevel(App& app, const std::string& levelId, LevelEntrySide entrySide)
         return false;
     }
 
-    level->build(app.map);
-    const SDL_FPoint spawn = resolveEntrySpawn(app.map, entrySide);
-    applyPlayerSpawn(app, spawn);
+    level->build(game_state::map);
+    const SDL_FPoint spawn = resolveEntrySpawn(game_state::map, entrySide);
+    applyPlayerSpawn(spawn);
 
     return true;
 }
 
-void startFadeOut(App& app, const std::string& targetLevelId, LevelEntrySide entrySide) {
-    app.transition.phase = LevelTransitionPhase::FadeOut;
-    app.transition.timer = 0.0f;
-    app.transition.targetLevelId = targetLevelId;
-    app.transition.entrySide = entrySide;
+void startFadeOut(const std::string& targetLevelId, LevelEntrySide entrySide) {
+    game_state::transition.phase = LevelTransitionPhase::FadeOut;
+    game_state::transition.timer = 0.0f;
+    game_state::transition.targetLevelId = targetLevelId;
+    game_state::transition.entrySide = entrySide;
 }
 }
 
 // Purpose: Check for level transition triggers and swap levels when needed.
-void updateLevelTransitions(App& app, float deltaTime) {
-    if (app.transition.phase == LevelTransitionPhase::FadeOut) {
-        app.transition.timer += deltaTime;
-        if (app.transition.timer >= app.transition.duration) {
-            const std::string targetLevelId = app.transition.targetLevelId;
-            const LevelEntrySide entrySide = app.transition.entrySide;
-            app.transition.targetLevelId.clear();
-            app.transition.entrySide = LevelEntrySide::Unknown;
+void updateLevelTransitions(float deltaTime) {
+    if (game_state::transition.phase == LevelTransitionPhase::FadeOut) {
+        game_state::transition.timer += deltaTime;
+        if (game_state::transition.timer >= game_state::transition.duration) {
+            const std::string targetLevelId = game_state::transition.targetLevelId;
+            const LevelEntrySide entrySide = game_state::transition.entrySide;
+            game_state::transition.targetLevelId.clear();
+            game_state::transition.entrySide = LevelEntrySide::Unknown;
 
-            if (switchLevel(app, targetLevelId, entrySide)) {
-                app.transition.phase = LevelTransitionPhase::FadeIn;
-                app.transition.timer = 0.0f;
+            if (switchLevel(targetLevelId, entrySide)) {
+                game_state::transition.phase = LevelTransitionPhase::FadeIn;
+                game_state::transition.timer = 0.0f;
             } else {
-                app.transition.phase = LevelTransitionPhase::None;
-                app.transition.timer = 0.0f;
+                game_state::transition.phase = LevelTransitionPhase::None;
+                game_state::transition.timer = 0.0f;
             }
         }
         return;
     }
 
-    if (app.transition.phase == LevelTransitionPhase::FadeIn) {
-        app.transition.timer += deltaTime;
-        if (app.transition.timer >= app.transition.duration) {
-            app.transition.phase = LevelTransitionPhase::None;
-            app.transition.timer = 0.0f;
+    if (game_state::transition.phase == LevelTransitionPhase::FadeIn) {
+        game_state::transition.timer += deltaTime;
+        if (game_state::transition.timer >= game_state::transition.duration) {
+            game_state::transition.phase = LevelTransitionPhase::None;
+            game_state::transition.timer = 0.0f;
         }
         return;
     }
 
-    if (!hasExitZone(app.map)) {
-        app.wasInExitZone = false;
+    if (!hasExitZone(game_state::map)) {
+        game_state::wasInExitZone = false;
         return;
     }
 
-    const bool inExitZone = isPlayerInExitZone(app);
-    if (inExitZone && !app.wasInExitZone) {
-        const LevelEntrySide exitSide = resolveExitZoneSide(app.map);
+    const bool inExitZone = isPlayerInExitZone();
+    if (inExitZone && !game_state::wasInExitZone) {
+        const LevelEntrySide exitSide = resolveExitZoneSide(game_state::map);
         const LevelEntrySide entrySide = resolveOppositeSide(exitSide);
-        startFadeOut(app, app.map.exitTargetLevelId, entrySide);
+        startFadeOut(game_state::map.exitTargetLevelId, entrySide);
     }
 
-    app.wasInExitZone = inExitZone;
+    game_state::wasInExitZone = inExitZone;
 }

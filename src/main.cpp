@@ -1,72 +1,92 @@
-// File: src/main.cpp
-// Purpose: Application entry point and main loop.
-
-#include "core/app.h"
+#include "core/game_state.h"
 #include "core/config.h"
 #include "systems/input_system.h"
 #include "events/event_registry.h"
 #include "events/toggle_inventory.h"
 #include "renderer/layer_manager.h"
 #include "renderer/main_layer.h"
+#include "assets/sprite/sprite_registry.h"
 #include "assets/font/font_registry.h"
+#include "levels/level_registry.h"
+#include "items/iron.h"
+#include "items/copper.h"
+#include "core/registrar.h"
+#include "systems/inventory_system.h"
 
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_image.h>
 #include <SDL3/SDL_main.h>
-#include <vector>
+#include <SDL3_ttf/SDL_ttf.h>
 
-bool paused = false;
-
-void handleInput(App& app, float deltaTime);
-void update(App& app, float deltaTime);
-
-void updateSprites(App& app, float deltaTime) {
-    for (auto item : app.map.items) {
+void updateSprites(float deltaTime) {
+    for (auto item : game_state::map.items) {
         item->update(deltaTime);
     }
-    app.player->update(deltaTime);
+    game_state::player->update(deltaTime);
 }
 
-void registerEvents() {
-    event_registry::registerEvent(std::make_shared<toggle_inventory>());
-}
-
-// Purpose: Run the main game loop.
-// Params: argc/argv - command-line arguments (unused).
-// Returns: process exit code (0 for success, non-zero for failure).
 int main(int argc, char* argv[]) {
     (void)argc;
     (void)argv;
 
-    App app;
-
-    TTF_Init();
-    font_registry::load("ui", "assets/fonts/Montserrat-Regular.ttf", 64);
-
-    // Initialize SDL and game state.
-    if (!init(app)) {
-        cleanup(app);
+    // SDL init
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        SDL_Log("Failed to initialize SDL: %s", SDL_GetError());
         return 1;
     }
 
-    static MainLayer mainLayer;
+    // Window
+    game_state::window = SDL_CreateWindow("2.5D Factory Builder Prototype", WINDOW_WIDTH, WINDOW_HEIGHT, SDL_WINDOW_FULLSCREEN);
+    if (!game_state::window) {
+        SDL_Log("Failed to create window: %s", SDL_GetError());
+        return 1;
+    }
+    SDL_GetWindowSize(game_state::window, &WINDOW_WIDTH, &WINDOW_HEIGHT);
 
+    // Renderer
+    game_state::renderer = SDL_CreateRenderer(game_state::window, nullptr);
+    SDL_SetRenderVSync(game_state::renderer, 1);
+    if (!game_state::renderer) {
+        SDL_Log("Failed to create renderer: %s", SDL_GetError());
+        return 1;
+    }
+
+    // Assets
+    sprite_registry::setRenderer(game_state::renderer);
+    if (!sprite_registry::loadAssets()) return 1;
+
+    TTF_Init();
+    font_registry::load("ui_large", "C:/Windows/Fonts/arial.ttf", 52);
+    font_registry::load("ui", "C:/Windows/Fonts/arial.ttf", 32);
+    font_registry::load("ui_small", "C:/Windows/Fonts/arial.ttf", 16);
+
+    // Player and level
+    game_state::player = new Player();
+    const LevelDefinition& level = getDefaultLevel();
+    level.build(game_state::map);
+    game_state::player->tileX = game_state::map.playerSpawn.x;
+    game_state::player->tileY = game_state::map.playerSpawn.y;
+    game_state::player->targetX = game_state::map.playerSpawn.x;
+    game_state::player->targetY = game_state::map.playerSpawn.y;
+    game_state::player->calculateDepth();
+
+    // Layers, events, items
+    static MainLayer mainLayer;
     layer_manager::addLayer(&mainLayer);
     registerEvents();
+    registerItems();
 
-    // Track frame timing for delta time.
+    // Main loop
     Uint64 previousTicks = SDL_GetPerformanceCounter();
-
-    while (app.running) {
+    while (game_state::running) {
         Uint64 currentTicks = SDL_GetPerformanceCounter();
         float deltaTime = (float)(currentTicks - previousTicks) / (float)SDL_GetPerformanceFrequency();
         previousTicks = currentTicks;
 
-        // Process SDL events.
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_EVENT_QUIT) {
-                app.running = false;
-            }
+            if (event.type == SDL_EVENT_QUIT)
+                game_state::running = false;
             if (event.type == SDL_EVENT_WINDOW_RESIZED) {
                 WINDOW_WIDTH = event.window.data1;
                 WINDOW_HEIGHT = event.window.data2;
@@ -75,20 +95,25 @@ int main(int argc, char* argv[]) {
                 input_system::handleKey(event.key.key);
         }
 
-        if (!paused) {
-            input_system::handleMovement(app.player, deltaTime, app);
-            updateSprites(app, deltaTime);
+        if (!game_state::paused) {
+            input_system::handleMovement(game_state::player, deltaTime);
+            updateSprites(deltaTime);
         }
 
         for (auto* layer : layer_manager::getLayers()) {
-            layer->render(app);
+            layer->render();
         }
-        SDL_RenderPresent(app.renderer);
+        SDL_RenderPresent(game_state::renderer);
     }
 
-    // Shutdown and release resources.
+    // Cleanup
+    sprite_registry::unloadAssets();
     font_registry::cleanup();
     TTF_Quit();
-    cleanup(app);
+    delete game_state::player;
+    SDL_DestroyRenderer(game_state::renderer);
+    SDL_DestroyWindow(game_state::window);
+    SDL_Quit();
+
     return 0;
 }

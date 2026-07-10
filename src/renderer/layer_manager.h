@@ -33,4 +33,13 @@ namespace layer_manager {
             renderLayers.erase(it);
         }
     }
+
+    inline void scrub() {
+        auto& renderLayers = getLayers();
+        renderLayers.erase(
+            std::remove_if(renderLayers.begin(), renderLayers.end(),[](const Layer* layer) { 
+                return layer->order != 0; 
+            }), renderLayers.end()
+        );
+    }
 }

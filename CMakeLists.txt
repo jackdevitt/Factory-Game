@@ -15,9 +15,6 @@ set(SOURCES
     # Entry point
     src/main.cpp
 
-    # Core
-    src/core/app.cpp
-
     # Levels
     src/levels/level_registry.cpp
     src/levels/tutorial_archipelago.cpp
