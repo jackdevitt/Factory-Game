@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "assets/collision_type.h"
-#include "assets/sprite_registry.h"
+#include "assets/sprite/collision_type.h"
+#include "assets/sprite/sprite_registry.h"
 #include "core/config.h"
 #include "world/map.h"
 
