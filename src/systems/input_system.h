@@ -9,7 +9,6 @@
 #include "events/toggle_build.h"
 #include "entities/renderable.h"
 #include "core/config.h"
-#include "core/app.h"
 #include "math/iso_math.h"
 
 class input_system {
