@@ -6,29 +6,45 @@
 #include <cmath>
 #include <SDL3/SDL.h>
 #include "events/event_registry.h"
+#include "events/toggle_build.h"
 #include "entities/renderable.h"
 #include "core/config.h"
 #include "core/app.h"
+#include "math/iso_math.h"
 
 class input_system {
 public:
-    struct binding {
-        std::string eventId;
-        std::shared_ptr<void> data;
-    };
-
-    template<typename T>
-    static binding make_binding(std::string eventId, T data) {
-        return {eventId, std::make_shared<T>(data)};
-    }
 
     static void handleKey(SDL_Keycode key) {
         auto it = bindings.find(key);
-        if (it != bindings.end())
-            event_registry::invoke<renderable>(it->second.eventId, it->second.data.get());
+        if (it != bindings.end()) {
+            event_registry::invoke(it->second);
+        }
+
+        if (key == SDLK_R && toggle_build::buildLayer.isPlacing()) {
+            toggle_build::buildLayer.rotate();
+        }
     }
 
-    static void handleMovement(Player* player, float deltaTime, const App& app) {
+    static void handleMouseMotion(float mouseX, float mouseY) {
+        if (toggle_build::buildLayer.isPlacing()) {
+            SDL_FPoint worldPos = screenToWorld(
+                mouseX, mouseY,
+                game_state::player->tileX, game_state::player->tileY
+            );
+            toggle_build::buildLayer.updateHologram(worldPos.x, worldPos.y);
+        }
+    }
+
+    static void handleMouseButton(Uint8 button, float mouseX, float mouseY) {
+        if (button != SDL_BUTTON_LEFT) return;
+
+        if (toggle_build::buildLayer.isMenuOpen() || toggle_build::buildLayer.isPlacing()) {
+            toggle_build::buildLayer.handleClick(mouseX, mouseY);
+        }
+    }
+
+    static void handleMovement(Player* player, float deltaTime) {
         const bool* keys = SDL_GetKeyboardState(nullptr);
 
         float dx = 0.0f, dy = 0.0f;
@@ -57,24 +73,13 @@ public:
             newX = std::clamp(newX, minX, maxX);
             newY = std::clamp(newY, minY, maxY);
 
-            const bool collidesAtTarget =
-                checkVoidCollision(newX, newY, player, app.map.tiles) ||
-                checkCollision(newX, newY, player, app.map.items);
-
-            if (!collidesAtTarget) {
+            if (!checkCollision(newX, newY, player, game_state::map.items)) {
                 player->targetX = newX;
                 player->targetY = newY;
             } else {
-                const bool collidesXOnly =
-                    checkVoidCollision(newX, player->targetY, player, app.map.tiles) ||
-                    checkCollision(newX, player->targetY, player, app.map.items);
-                const bool collidesYOnly =
-                    checkVoidCollision(player->targetX, newY, player, app.map.tiles) ||
-                    checkCollision(player->targetX, newY, player, app.map.items);
-
-                if (!collidesXOnly)
+                if (!checkCollision(newX, player->targetY, player, game_state::map.items))
                     player->targetX = newX;
-                if (!collidesYOnly)
+                if (!checkCollision(player->targetX, newY, player, game_state::map.items))
                     player->targetY = newY;
             }
 
@@ -94,9 +99,13 @@ public:
     } 
 
 private:
-    static inline std::unordered_map<SDL_Keycode, binding> bindings = {
-        {SDLK_SPACE, {"interact", nullptr}},
-        {SDLK_E,     {"open_inventory", nullptr}},
+    static inline std::unordered_map<SDL_Keycode, std::string> bindings = {
+        {SDLK_E, "toggle_inventory"},
+        {SDLK_ESCAPE, "toggle_pause"},
+        {SDLK_B, "toggle_build"},
+        {SDLK_T, "gimmie_iron"},
+        {SDLK_Y, "take_ma_iron"},
+        {SDLK_U, "gimmie_copper"}
     };
 
     static bool checkVoidCollision(float newX, float newY, Player* player, const std::vector<std::vector<int>>& tiles) {
