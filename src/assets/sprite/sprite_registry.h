@@ -14,6 +14,10 @@ class sprite_registry {
             return registry.at(key);
         }
 
+        static bool has(const std::string& key) {
+            return registry.find(key) != registry.end();
+        }
+
         static void setRenderer(SDL_Renderer* r) {
             renderer = r;
         }

@@ -1,45 +1,98 @@
 #pragma once
 
 #include "renderer/layer.h"
+#include "renderer/main_layer.h"
+#include "renderer/inventory_layer.h"
+#include "renderer/pause_layer.h"
+#include "renderer/build_layer.h"
+#include "renderer/placement_layer.h"
+
+#include <any>
 #include <vector>
+#include <unordered_map>
+#include <string>
 #include <algorithm>
 
 namespace layer_manager {
 
-    inline std::vector<Layer*>& getLayers() {
-        static std::vector<Layer*> renderLayers;
-        return renderLayers;
+    inline MainLayer mainLayer;
+    inline InventoryLayer inventoryLayer;
+    inline PauseLayer pauseLayer;
+    inline BuildLayer buildLayer;
+    inline PlacementLayer placementLayer;
+
+    inline std::unordered_map<std::string, Layer*>& getLookup() {
+        static std::unordered_map<std::string, Layer*> lookup = {
+            { "main",      &mainLayer      },
+            { "inventory", &inventoryLayer },
+            { "pause",     &pauseLayer     },
+            { "build",     &buildLayer     },
+            { "placement", &placementLayer }
+        };
+        return lookup;
     }
 
-    inline void addLayer(Layer* layer) {
-        auto& renderLayers = getLayers();
-        
-        if (std::find(renderLayers.begin(), renderLayers.end(), layer) != renderLayers.end())
-            return;
-
-        auto it = std::lower_bound(
-            renderLayers.begin(), renderLayers.end(), layer,
-            [](const Layer* a, const Layer* b) {
-                return a->order < b->order;
+    inline std::vector<Layer*>& getRenderOrder() {
+        static std::vector<Layer*> renderOrder = [] {
+            std::vector<Layer*> layers;
+            for (auto& [name, layer] : getLookup()) {
+                layers.push_back(layer);
             }
-        );
-        renderLayers.insert(it, layer);
+            std::sort(layers.begin(), layers.end(), [](const Layer* a, const Layer* b) {
+                return a->order < b->order;
+            });
+            return layers;
+        }();
+        return renderOrder;
     }
 
-    inline void removeLayer(Layer* layer) {
-        auto& renderLayers = getLayers();
-        auto it = std::find(renderLayers.begin(), renderLayers.end(), layer);
-        if (it != renderLayers.end()) {
-            renderLayers.erase(it);
+    inline Layer* get(const std::string& name) {
+        auto it = getLookup().find(name);
+        if (it == getLookup().end()) return nullptr;
+        return it->second;
+    }
+
+    template <typename... Args>
+    inline void showLayer(const std::string& name, Args&&... args) {
+        Layer* layer = get(name);
+        if (layer) {
+            layer->isShown = true;
+            std::vector<std::any> packed{ std::any(std::forward<Args>(args))... };
+            layer->onInit(packed);
+        }
+    }
+
+    template <typename... Args>
+    inline void hideLayer(const std::string& name, Args&&... args) {
+        Layer* layer = get(name);
+        if (layer) {
+             layer->isShown = false;
+            std::vector<std::any> packed{ std::any(std::forward<Args>(args))... };
+            layer->onExit(packed);
         }
     }
 
     inline void scrub() {
-        auto& renderLayers = getLayers();
-        renderLayers.erase(
-            std::remove_if(renderLayers.begin(), renderLayers.end(),[](const Layer* layer) { 
-                return layer->order != 0; 
-            }), renderLayers.end()
-        );
+        for (auto& [name, layer] : getLookup()) {
+            if (layer->order != 0) {
+                layer->isShown = false;
+            }
+        }
     }
+
+    inline void render() {
+        for (Layer* layer : getRenderOrder()) {
+            if (layer->isShown) {
+                layer->render();
+            }
+        }
+    }
+
+    inline bool wireLayers = [] {
+        buildLayer.onSelect = [](const std::string& id) {
+            event_registry::invoke("toggle_build");
+            event_registry::invoke("toggle_placement", (void*)&id);
+        };
+        return true;
+    }();
 }

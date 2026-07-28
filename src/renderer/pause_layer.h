@@ -4,9 +4,8 @@
 #include "assets/font/font_registry.h"
 #include "events/event_registry.h"
 #include "core/game_state.h"
-#include "core/game_state.h"
 #include <SDL3/SDL.h>
-#include <SDL3_ttf/SDL_ttf.h>
+#include <SDL3/SDL_ttf.h>
 #include <vector>
 #include <string>
 #include <cmath>
@@ -38,13 +37,15 @@ struct PauseLayer : Layer {
     const float ANIM_STAGGER = 0.08f;
     const float ANIM_SLIDE = 30.0f;
 
-    void onOpen() {
+    void onInit(const std::vector<std::any>& args) override {
+        (void)args;
         openTimer = 0.0f;
         for (auto& item : items) {
             item.animTimer = 0.0f;
             item.animDone = false;
             item.animOffset = ANIM_SLIDE;
         }
+        game_state::paused = true;
     }
 
     void render() override {

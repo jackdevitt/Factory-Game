@@ -2,7 +2,10 @@
 
 #include "global_event.h"
 #include "renderer/layer_manager.h"
-#include "renderer/inventory_layer.h"
+#include "systems/input_system.h"
+
+#include <SDL3/SDL.h>
+#include <unordered_map>
 
 class toggle_inventory : public global_event {
 public:
@@ -14,16 +17,18 @@ public:
 protected:
 
     void execute(void* data) override {
-        inventory_open = !(inventory_open);
-        if (inventory_open) {
-            layer_manager::scrub();
-            layer_manager::addLayer(&inventoryLayer);
+        if (layer_manager::inventoryLayer.isShown) {
+            input_system::defaultBindings();
+            layer_manager::hideLayer("inventory");
         } else {
-            layer_manager::removeLayer(&inventoryLayer);
+
+            std::unordered_map<SDL_Keycode, std::string> bindings = {
+                {SDLK_E, "toggle_inventory"},
+                {SDLK_ESCAPE, "toggle_inventory"}
+            };
+
+            input_system::setBindings(bindings);
+            layer_manager::showLayer("inventory");
         }
     }
-
-private:
-    inline static InventoryLayer inventoryLayer;
-    bool inventory_open = false;
 };

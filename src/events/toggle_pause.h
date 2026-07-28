@@ -2,8 +2,10 @@
 
 #include "global_event.h"
 #include "renderer/layer_manager.h"
-#include "renderer/pause_layer.h"
-#include "core/game_state.h"
+#include "systems/input_system.h"
+
+#include <SDL3/SDL.h>
+#include <unordered_map>
 
 class toggle_pause : public global_event {
 public:
@@ -15,18 +17,17 @@ public:
 protected:
 
     void execute(void* data) override {
-        pause_open = !(pause_open);
-        if (pause_open) {
-            layer_manager::scrub();
-            pauseLayer.onOpen();
-            layer_manager::addLayer(&pauseLayer);
+        if (layer_manager::pauseLayer.isShown) {
+            input_system::defaultBindings();
+            layer_manager::hideLayer("pause");
         } else {
-            layer_manager::removeLayer(&pauseLayer);
-        }
-        game_state::paused = pause_open;
-    }
 
-private:
-    inline static PauseLayer pauseLayer;
-    bool pause_open = false;
+            std::unordered_map<SDL_Keycode, std::string> bindings = {
+                {SDLK_ESCAPE, "toggle_pause"}
+            };
+
+            input_system::setBindings(bindings);
+            layer_manager::showLayer("pause");
+        }
+    }
 };

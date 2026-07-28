@@ -5,39 +5,37 @@
 #include <algorithm>
 #include <SDL3/SDL.h>
 #include "events/event_registry.h"
-#include "events/toggle_build.h"
 #include "entities/renderable.h"
+#include "renderer/layer_manager.h"
 #include "math/iso_math.h"
 
 class input_system {
 public:
 
     static void handleKey(SDL_Keycode key) {
-        auto it = bindings.find(key);
-        if (it != bindings.end()) {
+        auto it = bindingsMap.find(key);
+        if (it != bindingsMap.end()) {
             event_registry::invoke(it->second);
-        }
-
-        if (key == SDLK_R && toggle_build::buildLayer.isPlacing()) {
-            toggle_build::buildLayer.rotate();
         }
     }
 
     static void handleMouseMotion(float mouseX, float mouseY) {
-        if (toggle_build::buildLayer.isPlacing()) {
+        if (layer_manager::placementLayer.isShown) {
             SDL_FPoint worldPos = screenToWorld(
                 mouseX, mouseY,
                 game_state::player->tileX, game_state::player->tileY
             );
-            toggle_build::buildLayer.updateHologram(worldPos.x, worldPos.y);
+            layer_manager::placementLayer.updateHologram(worldPos.x, worldPos.y);
         }
     }
 
     static void handleMouseButton(Uint8 button, float mouseX, float mouseY) {
-        if (button != SDL_BUTTON_LEFT) return;
-
-        if (toggle_build::buildLayer.isMenuOpen() || toggle_build::buildLayer.isPlacing()) {
-            toggle_build::buildLayer.handleClick(mouseX, mouseY);
+        if (layer_manager::buildLayer.isShown && button == SDL_BUTTON_LEFT) {
+            layer_manager::buildLayer.handleClick(mouseX, mouseY);
+        } else if (layer_manager::placementLayer.isShown && button == SDL_BUTTON_LEFT) {
+            layer_manager::placementLayer.tryPlace();
+        } else if (layer_manager::placementLayer.isShown && button == SDL_BUTTON_RIGHT) {
+            event_registry::invoke("toggle_placement");
         }
     }
 
@@ -93,10 +91,27 @@ public:
         } else {
             player->anim->play = false;
         }
+    }
+
+    static inline void setBindings(std::unordered_map<SDL_Keycode, std::string> newBindings) {
+        bindingsMap = newBindings;
+    }
+
+    static inline void defaultBindings() {
+        bindingsMap = defaultBindingsMap;
     } 
 
 private:
-    static inline std::unordered_map<SDL_Keycode, std::string> bindings = {
+    static inline std::unordered_map<SDL_Keycode, std::string> bindingsMap = {
+        {SDLK_E, "toggle_inventory"},
+        {SDLK_ESCAPE, "toggle_pause"},
+        {SDLK_B, "toggle_build"},
+        {SDLK_T, "gimmie_iron"},
+        {SDLK_Y, "take_ma_iron"},
+        {SDLK_U, "gimmie_copper"}
+    };
+
+    static inline std::unordered_map<SDL_Keycode, std::string> defaultBindingsMap = {
         {SDLK_E, "toggle_inventory"},
         {SDLK_ESCAPE, "toggle_pause"},
         {SDLK_B, "toggle_build"},
