@@ -1,6 +1,6 @@
 #pragma once
-#include "items/slot.h"
+#include "items/item.h"
 
-struct Copper : Slot {
-    Copper() : Slot("copper", "Copper", "ui_copper", 200) {}
+struct Copper : Item {
+    Copper() : Item("copper", "Copper", ItemType::Material, 200) {}
 };

@@ -19,6 +19,7 @@
 //Buildings
 #include "entities/buildings/building_registry.h"
 #include "entities/buildings/placeholder_building.h"
+#include "entities/buildings/machines/placeholder_machine.h"
 
 void registerEvents() {
     event_registry::registerEvent(std::make_shared<toggle_inventory>());
@@ -40,12 +41,8 @@ void registerItems() {
 }
 
 void registerBuildings() {
-    building_registry::registerBuilding("Placeholder_Building", BuildingInfo{
-        "Placeholder_Building", //ID
-        "placeholders", //GROUP NAME
-        {{"iron", 100}, {"copper", 50}}, //MATERIAL COST
-        [](coordinate tile) { return new placeholder_building(tile); } //ALWAYS INCLUDE THIS LINE
-    });
+    building_registry::registerBuilding<placeholder_building>("Placeholder_Building");
+    building_registry::registerBuilding<placeholder_machine>("Placeholder_Machine");
 }
 
 void initRegistry() {

@@ -48,6 +48,11 @@ struct PauseLayer : Layer {
         game_state::paused = true;
     }
 
+    void onExit(const std::vector<std::any>& args) override {
+        (void)args;
+        game_state::paused = false;
+    }
+
     void render() override {
         SDL_Renderer* r = game_state::renderer;
 

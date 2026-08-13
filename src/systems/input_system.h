@@ -20,23 +20,11 @@ public:
     }
 
     static void handleMouseMotion(float mouseX, float mouseY) {
-        if (layer_manager::placementLayer.isShown) {
-            SDL_FPoint worldPos = screenToWorld(
-                mouseX, mouseY,
-                game_state::player->tileX, game_state::player->tileY
-            );
-            layer_manager::placementLayer.updateHologram(worldPos.x, worldPos.y);
-        }
+        layer_manager::activeLayer->handleMouseMotion(mouseX, mouseY);
     }
 
     static void handleMouseButton(Uint8 button, float mouseX, float mouseY) {
-        if (layer_manager::buildLayer.isShown && button == SDL_BUTTON_LEFT) {
-            layer_manager::buildLayer.handleClick(mouseX, mouseY);
-        } else if (layer_manager::placementLayer.isShown && button == SDL_BUTTON_LEFT) {
-            layer_manager::placementLayer.tryPlace();
-        } else if (layer_manager::placementLayer.isShown && button == SDL_BUTTON_RIGHT) {
-            event_registry::invoke("toggle_placement");
-        }
+        layer_manager::activeLayer->handleMouseButton(button, mouseX, mouseY);
     }
 
     static void handleMovement(Player* player, float deltaTime) {

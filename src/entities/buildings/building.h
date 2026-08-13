@@ -16,21 +16,16 @@ enum class BuildingOrientation : int {
 class building : public entity {
 public:
     std::vector<ItemCost> cost;
+    std::string displayName;
+    std::string group;
     BuildingOrientation orientation = BuildingOrientation::FRONT_LEFT;
 
-    building(const std::string& id, coordinate tile)
-        : entity(id, tile) {
-        if (const BuildingInfo* info = building_registry::getInfo(id)) {
-            cost = info->cost;
-        }
-        sprite->animationKey = static_cast<int>(orientation);
-    }
-
-    building(const std::string& id, float x, float y)
-        : entity(id, x, y) {
-        if (const BuildingInfo* info = building_registry::getInfo(id)) {
-            cost = info->cost;
-        }
+    building(const std::string& id, const std::string& displayName, const std::string& group, 
+        std::vector<ItemCost> cost, coordinate tile)
+        : entity(id, tile),
+          displayName(displayName),
+          group(group),
+          cost(std::move(cost)) {
         sprite->animationKey = static_cast<int>(orientation);
     }
 

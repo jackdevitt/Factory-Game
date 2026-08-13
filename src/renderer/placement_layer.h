@@ -25,17 +25,20 @@ public:
 
     void onInit(const std::vector<std::any>& args) override {
         if (args.empty()) {
-            SDL_Log("PlacementLayer::onInit called with no building id");
             return;
         }
 
         const std::string* id = std::any_cast<std::string>(&args[0]);
         if (!id) {
-            SDL_Log("PlacementLayer::onInit expected a std::string building id");
             return;
         }
 
         startPlacing(*id);
+
+        float mouseX, mouseY;
+        SDL_GetMouseState(&mouseX, &mouseY);
+        auto [tileX, tileY] = screenToWorld(mouseX, mouseY, game_state::player->tileX, game_state::player->tileY);
+        updateHologram(tileX, tileY);
     }
 
     void startPlacing(const std::string& id) {
@@ -59,7 +62,14 @@ public:
         if (hologram) hologram->rotate();
     }
 
-    // Call from wherever you handle mouse movement while this layer is shown.
+    void handleMouseMotion(float mouseX, float mouseY) override {
+        SDL_FPoint worldPos = screenToWorld(
+            mouseX, mouseY,
+            game_state::player->tileX, game_state::player->tileY
+        );
+        updateHologram(worldPos.x, worldPos.y);
+    }
+
     void updateHologram(float mouseTileX, float mouseTileY) {
         if (!hologram) return;
 
@@ -70,7 +80,14 @@ public:
         canPlace = getPlacementBlockReason(hologram->tileX, hologram->tileY).empty();
     }
 
-    // Call on left click while this layer is shown - assumes shown == placing.
+    void handleMouseButton(Uint8 button, float mouseX, float mouseY) override {
+        if (button == SDL_BUTTON_LEFT) {
+            tryPlace();
+        } else if (button == SDL_BUTTON_RIGHT) {
+            event_registry::invoke("toggle_placement");
+        }
+    }
+
     bool tryPlace() {
         if (!hologram) return false;
 
@@ -167,7 +184,7 @@ private:
             SDL_SetRenderDrawColor(renderer, 150, 150, 150, 255);
             SDL_RenderRect(renderer, &iconRect);
 
-            std::string iconKey = "ui_" + itemCost.itemId;
+            std::string iconKey = itemCost.itemId;
             if (sprite_registry::has(iconKey)) {
                 const SpriteData& data = sprite_registry::get(iconKey);
                 if (data.texture) {
@@ -207,9 +224,6 @@ private:
         }
     }
 
-    // Returns an empty string if placement is valid, or the reason it's
-    // blocked otherwise. Used both to compute canPlace and to explain a
-    // failed click.
     std::string getPlacementBlockReason(float tX, float tY) const {
         if (!hologram->canPlaceAt(tX, tY)) {
             return "Cannot build here";
@@ -244,6 +258,6 @@ private:
             }
         }
 
-        return ""; // empty = placement is valid
+        return "";
     }
 };

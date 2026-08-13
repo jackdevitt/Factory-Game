@@ -14,7 +14,8 @@
 #include <algorithm>
 
 struct BuildMenuItem {
-    std::string id;
+    std::string id;         // registry key - used for building_registry::create()/getInfo()
+    std::string spriteId;   // the building's own entity id - used for sprite lookups
     std::string displayName;
     SDL_FRect slotRect;
     SDL_FRect iconRect;
@@ -33,20 +34,22 @@ public:
 
     std::function<void(const std::string&)> onSelect;
 
-    void handleClick(float mouseX, float mouseY) {
-        auto tabs = layoutTabs();
-        for (auto& tab : tabs) {
-            if (inside(tab.rect, mouseX, mouseY)) {
-                activeGroup = tab.label;
-                return;
+    void handleMouseButton(Uint8 button, float mouseX, float mouseY) override {
+        if (button == SDL_BUTTON_LEFT) {
+            auto tabs = layoutTabs();
+            for (auto& tab : tabs) {
+                if (inside(tab.rect, mouseX, mouseY)) {
+                    activeGroup = tab.label;
+                    return;
+                }
             }
-        }
 
-        auto items = layoutMenuItems();
-        for (auto& item : items) {
-            if (inside(item.slotRect, mouseX, mouseY)) {
-                if (onSelect) onSelect(item.id);
-                return;
+            auto items = layoutMenuItems();
+            for (auto& item : items) {
+                if (inside(item.slotRect, mouseX, mouseY)) {
+                    if (onSelect) onSelect(item.id);
+                    return;
+                }
             }
         }
     }
@@ -83,28 +86,30 @@ public:
             SDL_SetRenderDrawColor(renderer, slotBorder.r, slotBorder.g, slotBorder.b, slotBorder.a);
             SDL_RenderRect(renderer, &item.slotRect);
 
-            const SpriteData& data = sprite_registry::get(item.id);
-            if (data.texture) {
-                SDL_FRect srcRect = {
-                    0.0f, 0.0f,
-                    static_cast<float>(data.frameWidth),
-                    static_cast<float>(data.frameHeight)
-                };
+            if (sprite_registry::has(item.spriteId)) {
+                const SpriteData& data = sprite_registry::get(item.spriteId);
+                if (data.texture) {
+                    SDL_FRect srcRect = {
+                        0.0f, 0.0f,
+                        static_cast<float>(data.frameWidth),
+                        static_cast<float>(data.frameHeight)
+                    };
 
-                float scale = std::min(
-                    item.iconRect.w / data.frameWidth,
-                    item.iconRect.h / data.frameHeight
-                );
-                float drawW = data.frameWidth * scale;
-                float drawH = data.frameHeight * scale;
+                    float scale = std::min(
+                        item.iconRect.w / data.frameWidth,
+                        item.iconRect.h / data.frameHeight
+                    );
+                    float drawW = data.frameWidth * scale;
+                    float drawH = data.frameHeight * scale;
 
-                SDL_FRect dstRect = {
-                    item.iconRect.x + (item.iconRect.w - drawW) / 2.0f,
-                    item.iconRect.y + (item.iconRect.h - drawH) / 2.0f,
-                    drawW, drawH
-                };
+                    SDL_FRect dstRect = {
+                        item.iconRect.x + (item.iconRect.w - drawW) / 2.0f,
+                        item.iconRect.y + (item.iconRect.h - drawH) / 2.0f,
+                        drawW, drawH
+                    };
 
-                SDL_RenderTexture(renderer, data.texture, &srcRect, &dstRect);
+                    SDL_RenderTexture(renderer, data.texture, &srcRect, &dstRect);
+                }
             }
 
             float labelMaxWidth = item.slotRect.w - 8.0f;
@@ -156,11 +161,14 @@ private:
 
     void renderTooltip(SDL_Renderer* renderer, const BuildMenuItem& item) const {
         const BuildingInfo* info = building_registry::getInfo(item.id);
-        const SpriteData& data = sprite_registry::get(item.id);
         if (!info) return;
 
-        std::string sizeStr = "Size: " + std::to_string(static_cast<int>(data.footprintTiles.x)) +
-                               "x" + std::to_string(static_cast<int>(data.footprintTiles.y));
+        std::string sizeStr = "Size: -";
+        if (sprite_registry::has(item.spriteId)) {
+            const SpriteData& data = sprite_registry::get(item.spriteId);
+            sizeStr = "Size: " + std::to_string(static_cast<int>(data.footprintTiles.x)) +
+                      "x" + std::to_string(static_cast<int>(data.footprintTiles.y));
+        }
         std::string costStr = "Cost: " + formatCost(info->cost);
 
         float lineWidth1 = static_cast<float>(sizeStr.size()) * 8.0f;
@@ -277,7 +285,7 @@ private:
                 iconSize,
                 iconSize
             };
-            items.push_back(BuildMenuItem{ id, info->displayName, slotRect, iconRect });
+            items.push_back(BuildMenuItem{ id, info->entityId, info->displayName, slotRect, iconRect });
             x += slotWidth + slotGap;
         }
         return items;

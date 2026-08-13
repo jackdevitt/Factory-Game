@@ -16,4 +16,8 @@ struct Layer {
     virtual void onExit(const std::vector<std::any>& args) {
         (void)args;
     }
+
+    virtual void handleMouseMotion(float mouseX, float mouseY) {}
+
+    virtual void handleMouseButton(Uint8 button, float mouseX, float mouseY) {}
 };

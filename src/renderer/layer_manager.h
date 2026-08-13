@@ -21,6 +21,8 @@ namespace layer_manager {
     inline BuildLayer buildLayer;
     inline PlacementLayer placementLayer;
 
+    inline Layer* activeLayer = &mainLayer;
+
     inline std::unordered_map<std::string, Layer*>& getLookup() {
         static std::unordered_map<std::string, Layer*> lookup = {
             { "main",      &mainLayer      },
@@ -52,6 +54,16 @@ namespace layer_manager {
         return it->second;
     }
 
+    inline void findActiveLayer() {
+        std::vector<Layer*> layers = getRenderOrder();
+        for (auto it = layers.rbegin(); it != layers.rend(); ++it) {
+            if ((*it)->isShown) {
+                activeLayer = *it;
+                break;
+            }
+        }
+    }
+
     template <typename... Args>
     inline void showLayer(const std::string& name, Args&&... args) {
         Layer* layer = get(name);
@@ -59,6 +71,7 @@ namespace layer_manager {
             layer->isShown = true;
             std::vector<std::any> packed{ std::any(std::forward<Args>(args))... };
             layer->onInit(packed);
+            findActiveLayer();
         }
     }
 
@@ -69,6 +82,7 @@ namespace layer_manager {
              layer->isShown = false;
             std::vector<std::any> packed{ std::any(std::forward<Args>(args))... };
             layer->onExit(packed);
+            findActiveLayer();
         }
     }
 
@@ -93,6 +107,7 @@ namespace layer_manager {
             event_registry::invoke("toggle_build");
             event_registry::invoke("toggle_placement", (void*)&id);
         };
+
         return true;
     }();
 }
