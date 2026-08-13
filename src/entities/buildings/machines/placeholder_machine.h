@@ -6,7 +6,7 @@ class placeholder_machine : public Machine {
 public:
 
     //ID represents the sprite to use
-    static inline const std::string id = "Placeholder_Building";
+    static inline const std::string id = "Placeholder_Machine";
     static inline const std::string displayName = "Placeholder Machine";
     static inline const std::string group = "Machines";
     static inline const std::vector<ItemCost> cost = {{"iron", 100}, {"copper", 100}};

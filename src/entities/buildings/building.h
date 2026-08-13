@@ -32,6 +32,12 @@ public:
     virtual void rotate() {
         int next = (static_cast<int>(orientation) + 1) % 4;
         setOrientation(static_cast<BuildingOrientation>(next));
+ 
+        std::swap(footprintTiles.x, footprintTiles.y);
+        std::swap(hitboxScalar.x, hitboxScalar.y);
+        std::swap(hitboxTransform.x, hitboxTransform.y);
+ 
+        calculateDepth();
     }
 
     virtual void setOrientation(BuildingOrientation o) {
