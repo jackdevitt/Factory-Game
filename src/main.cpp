@@ -1,6 +1,7 @@
 #include "core/game_state.h"
 #include "core/config.h"
 #include "systems/input_system.h"
+#include "systems/level_system.h"
 #include "systems/map_creator_system.h"
 #include "events/event_registry.h"
 #include "events/toggle_inventory.h"
@@ -72,6 +73,7 @@ int main(int argc, char* argv[]) {
 
     layer_manager::showLayer("main");
     initRegistry();
+    map_creator_system::initialize();
 
     // Main loop
     Uint64 previousTicks = SDL_GetPerformanceCounter();
@@ -89,9 +91,12 @@ int main(int argc, char* argv[]) {
                 WINDOW_HEIGHT = event.window.data2;
             }
 
-            if (app.mapCreator.enabled) {
-                map_creator_system::update(app, deltaTime);
-            } else if (event.type == SDL_EVENT_KEY_DOWN) {
+            if (game_state::mapCreator.enabled) {
+                map_creator_system::handleEvent(event);
+                continue;
+            }
+
+            if (event.type == SDL_EVENT_KEY_DOWN) {
                 input_system::handleKey(event.key.key);
             }
             
@@ -101,16 +106,21 @@ int main(int argc, char* argv[]) {
                 input_system::handleMouseButton(event.button.button, event.button.x, event.button.y);
         }
 
-        if (!game_state::paused) {
+        if (game_state::mapCreator.enabled) {
+            map_creator_system::update(deltaTime);
+        } else if (!game_state::paused) {
             input_system::handleMovement(game_state::player, deltaTime);
+            updateLevelTransitions(deltaTime);
             updateSprites(deltaTime);
         }
 
         layer_manager::render();
+        map_creator_system::renderOverlay();
         SDL_RenderPresent(game_state::renderer);
     }
 
     // Cleanup
+    map_creator_system::shutdown();
     sprite_registry::unloadAssets();
     font_registry::cleanup();
     TTF_Quit();

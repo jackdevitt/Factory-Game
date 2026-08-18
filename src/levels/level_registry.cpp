@@ -3,19 +3,22 @@
 
 #include "levels/level_registry.h"
 
+#include "levels/map_creator_export.h"
 #include "levels/tutorial_archipelago.h"
 #include "levels/tutorial_island.h"
 
 namespace {
 const LevelDefinition kLevels[] = {
     {"tutorial_island", buildTutorialIsland},
-    {"tutorial_archipelago", buildTutorialArchipelago}
+    {"tutorial_archipelago", buildTutorialArchipelago},
+    {"map_creator_export", buildMapCreatorExport}
 };
 }
 
 // Purpose: Fetch the default level definition.
 const LevelDefinition& getDefaultLevel() {
-    return kLevels[0];
+    // TODO undo this when not debugging map creator
+    return kLevels[2];
 }
 
 // Purpose: Find a level definition by id.

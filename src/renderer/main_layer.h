@@ -22,8 +22,10 @@ struct MainLayer : Layer {
         SDL_SetRenderDrawColor(game_state::renderer, 18, 18, 24, 255);
         SDL_RenderClear(game_state::renderer);
 
-        const float cameraX = game_state::player->tileX;
-        const float cameraY = game_state::player->tileY;
+        // Creator mode needs a free camera instead of the player-follow camera.
+        const bool useCreatorCamera = game_state::mapCreator.enabled;
+        const float cameraX = useCreatorCamera ? game_state::mapCreator.camera.x : game_state::player->tileX;
+        const float cameraY = useCreatorCamera ? game_state::mapCreator.camera.y : game_state::player->tileY;
 
         const bool hasRowExitZone = game_state::map.exitZoneStartRow >= 0 &&
             game_state::map.exitZoneEndRow >= game_state::map.exitZoneStartRow;
@@ -37,8 +39,12 @@ struct MainLayer : Layer {
             ? game_state::map.exitZoneEndRow
             : MAP_ROWS - 1;
 
-        for (int row = 0; row < MAP_ROWS; ++row) {
-            for (int col = 0; col < MAP_COLS; ++col) {
+        const int rowCount = static_cast<int>(game_state::map.tiles.size());
+        for (int row = 0; row < rowCount; ++row) {
+            const auto& rowTiles = game_state::map.tiles[static_cast<size_t>(row)];
+            const int colCount = static_cast<int>(rowTiles.size());
+
+            for (int col = 0; col < colCount; ++col) {
                 SDL_FPoint screenPos = worldToScreen(
                     static_cast<float>(col),
                     static_cast<float>(row),
@@ -49,7 +55,7 @@ struct MainLayer : Layer {
                 const float centerX = std::round(screenPos.x + WINDOW_WIDTH / 2.0f);
                 const float centerY = std::round(screenPos.y + WINDOW_HEIGHT / 2.0f);
 
-                int tileType = game_state::map.tiles[row][col];
+                const int tileType = rowTiles[static_cast<size_t>(col)];
                 bool isExitTile = false;
                 if (hasExitZone) {
                     if (useRowExitZone) {
@@ -66,7 +72,16 @@ struct MainLayer : Layer {
                     static_cast<float>(TILE_HEIGHT)
                 };
 
-                SDL_RenderTexture(game_state::renderer, sprite_registry::get("Tile_4").texture, nullptr, &dstRect);
+                if (tileType == VOID_TILE) {
+                    continue;
+                }
+
+                SDL_Texture* tileTexture = sprite_registry::getEnvironmentTileTexture(tileType);
+                if (!tileTexture) {
+                    continue;
+                }
+
+                SDL_RenderTexture(game_state::renderer, tileTexture, nullptr, &dstRect);
             }
         }
 
@@ -74,7 +89,9 @@ struct MainLayer : Layer {
         for (auto& item : game_state::map.items) {
             itemsToRender.push_back(item);
         }
-        itemsToRender.push_back(game_state::player);
+        if (!useCreatorCamera) {
+            itemsToRender.push_back(game_state::player);
+        }
 
         if (!itemsToRender.empty()) {
             std::sort(itemsToRender.begin(), itemsToRender.end(),
@@ -140,22 +157,24 @@ struct MainLayer : Layer {
             SDL_RenderLine(sprite_registry::getRenderer(), pLeft.x,  pLeft.y,  pTop.x,   pTop.y  );
         }
 
-        float fadeAlpha = 0.0f;
-        if (game_state::transition.phase == LevelTransitionPhase::FadeOut && game_state::transition.duration > 0.0f) {
-            fadeAlpha = game_state::transition.timer / game_state::transition.duration;
-        } else if (game_state::transition.phase == LevelTransitionPhase::FadeIn && game_state::transition.duration > 0.0f) {
-            fadeAlpha = 1.0f - (game_state::transition.timer / game_state::transition.duration);
-        }
-        fadeAlpha = std::clamp(fadeAlpha, 0.0f, 1.0f);
+        if (!useCreatorCamera) {
+            float fadeAlpha = 0.0f;
+            if (game_state::transition.phase == LevelTransitionPhase::FadeOut && game_state::transition.duration > 0.0f) {
+                fadeAlpha = game_state::transition.timer / game_state::transition.duration;
+            } else if (game_state::transition.phase == LevelTransitionPhase::FadeIn && game_state::transition.duration > 0.0f) {
+                fadeAlpha = 1.0f - (game_state::transition.timer / game_state::transition.duration);
+            }
+            fadeAlpha = std::clamp(fadeAlpha, 0.0f, 1.0f);
 
-        if (fadeAlpha > 0.0f) {
-            SDL_SetRenderDrawBlendMode(game_state::renderer, SDL_BLENDMODE_BLEND);
-            SDL_SetRenderDrawColor(game_state::renderer, 0, 0, 0, static_cast<Uint8>(fadeAlpha * 255.0f));
+            if (fadeAlpha > 0.0f) {
+                SDL_SetRenderDrawBlendMode(game_state::renderer, SDL_BLENDMODE_BLEND);
+                SDL_SetRenderDrawColor(game_state::renderer, 0, 0, 0, static_cast<Uint8>(fadeAlpha * 255.0f));
 
-            SDL_FRect screenRect = {0.0f, 0.0f, static_cast<float>(WINDOW_WIDTH), static_cast<float>(WINDOW_HEIGHT)};
-            SDL_RenderFillRect(game_state::renderer, &screenRect);
+                SDL_FRect screenRect = {0.0f, 0.0f, static_cast<float>(WINDOW_WIDTH), static_cast<float>(WINDOW_HEIGHT)};
+                SDL_RenderFillRect(game_state::renderer, &screenRect);
 
-            SDL_SetRenderDrawBlendMode(game_state::renderer, SDL_BLENDMODE_NONE);
+                SDL_SetRenderDrawBlendMode(game_state::renderer, SDL_BLENDMODE_NONE);
+            }
         }
     }
 };

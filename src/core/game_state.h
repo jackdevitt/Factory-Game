@@ -24,6 +24,17 @@ enum class LevelEntrySide {
     Down
 };
 
+struct MapCreatorState {
+    bool enabled = false;
+    bool paletteOpen = false;
+    int selectedTileType = 0;
+    int palettePage = 0;
+    SDL_FPoint camera = {0.0f, 0.0f};
+    SDL_Point hoveredTile = {-1, -1};
+    std::string statusText;
+    Uint64 statusUntilTicks = 0;
+};
+
 struct LevelTransition {
     LevelTransitionPhase phase = LevelTransitionPhase::None;
     float timer = 0.0f;
@@ -43,6 +54,7 @@ namespace game_state {
     inline Map map;
     inline LevelTransition transition;
     inline Inventory inventory{INVENTORY_CAPACITY};
+    inline MapCreatorState mapCreator;
     inline bool wasInExitZone = false;
 
     inline std::unordered_map<std::string, SDL_Keycode> keySettings;

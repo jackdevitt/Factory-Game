@@ -58,13 +58,13 @@ public:
             newX = std::clamp(newX, minX, maxX);
             newY = std::clamp(newY, minY, maxY);
 
-            if (!checkCollision(newX, newY, player, game_state::map.items)) {
+            if (!checkCollision(newX, newY, player, game_state::map.tiles, game_state::map.items)) {
                 player->targetX = newX;
                 player->targetY = newY;
             } else {
-                if (!checkCollision(newX, player->targetY, player, game_state::map.items))
+                if (!checkCollision(newX, player->targetY, player, game_state::map.tiles, game_state::map.items))
                     player->targetX = newX;
-                if (!checkCollision(player->targetX, newY, player, game_state::map.items))
+                if (!checkCollision(player->targetX, newY, player, game_state::map.tiles, game_state::map.items))
                     player->targetY = newY;
             }
 
@@ -110,7 +110,7 @@ private:
         {SDLK_U, "gimmie_copper"}
     };
 
-    static bool checkVoidCollision(float newX, float newY, Player* player, const std::vector<std::vector<int>>& tiles) {
+    static bool checkTerrainCollision(float newX, float newY, Player* player, const std::vector<std::vector<int>>& tiles) {
         if (tiles.empty()) {
             return false;
         }
@@ -136,7 +136,14 @@ private:
                 if (col < 0 || col >= static_cast<int>(rowTiles.size())) {
                     return true;
                 }
-                if (rowTiles[static_cast<size_t>(col)] == VOID_TILE) {
+
+                const int tileType = rowTiles[static_cast<size_t>(col)];
+                if (tileType == VOID_TILE) {
+                    return true;
+                }
+
+                // Missing sprite mappings should behave like map gaps for traversal.
+                if (sprite_registry::getEnvironmentTileKey(tileType).empty()) {
                     return true;
                 }
             }
@@ -145,7 +152,17 @@ private:
         return false;
     }
 
-    static bool checkCollision(float newX, float newY, Player* player, const std::vector<entity*>& items) {
+    static bool checkCollision(
+        float newX,
+        float newY,
+        Player* player,
+        const std::vector<std::vector<int>>& tiles,
+        const std::vector<entity*>& items
+    ) {
+        if (checkTerrainCollision(newX, newY, player, tiles)) {
+            return true;
+        }
+
         float pw = player->footprintTiles.x * player->hitboxScalar.x;
         float ph = player->footprintTiles.y * player->hitboxScalar.y;
         float px = newX - pw + 0.5f + player->hitboxTransform.x;

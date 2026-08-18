@@ -50,11 +50,4 @@ void buildTutorialIsland(Map& map) {
 
     world_builder_items::appendCollidableItemsFromTiles(map);
 
-    // // Place some sample items for the default terrain layout.
-    // map.items.push_back(new entity("Rock_1", {4, 4}));
-    // map.items.push_back(new entity("Rock_2", {7, 10}));
-    // map.items.push_back(new entity("Rock_2", {12, 6}));
-    // map.items.push_back(new entity("Placeholder_1x2", {2, 2}));
-    // map.items.push_back(new entity("Placeholder_2x2", {10, 10}));
-    // map.items.push_back(new entity("Placeholder_2x2", {7, 8}));
 }

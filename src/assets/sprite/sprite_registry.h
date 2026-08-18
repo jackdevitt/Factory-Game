@@ -111,8 +111,6 @@ class sprite_registry {
 
         static std::vector<std::string> buildEnvironmentTileKeys() {
             std::vector<std::string> keys;
-            keys.reserve(registry.size());
-
             for (const auto& [key, data] : registry) {
                 if (data.spriteKey.rfind("environment/", 0) == 0) {
                     keys.push_back(key);

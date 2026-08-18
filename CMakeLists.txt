@@ -17,6 +17,7 @@ set(SOURCES
 
     # Levels
     src/levels/level_registry.cpp
+    src/levels/map_creator_export.cpp
     src/levels/map_text_io.cpp
     src/levels/tutorial_archipelago.cpp
     src/levels/tutorial_island.cpp

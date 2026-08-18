@@ -3,8 +3,6 @@
 
 #pragma once
 
-struct App;
-
 // Purpose: Check for level transition triggers and swap levels when needed.
 // Params: deltaTime - frame delta in seconds.
 void updateLevelTransitions(float deltaTime);

@@ -1,22 +1,19 @@
 # Map Text Format
 
-Map files live in `src/maps/` and use a single section:
+`src/maps/*.txt` stores terrain as sparse text data. Runtime code expands that sparse data into a dense `MAP_ROWS x MAP_COLS` tile grid.
 
-- `[tiles_sparse]`: authored map entries as `col,row,tileType`.
+## File format
 
-At runtime, `FactoryGame` expands sparse entries to a dense in-memory matrix using `MAP_ROWS` x `MAP_COLS`.
+Map files currently use one authored section:
 
-## Authoring workflow
+- `[tiles_sparse]`: one `col,row,tileType` entry per non-void tile
 
-1. Edit `[tiles_sparse]`.
-2. Optionally run `MapBaker` to validate/canonicalize ordering.
-3. Launch the game.
-
-## Sparse section rules
+Rules:
 
 - Coordinates are zero-based.
-- `tileType` must be non-negative.
-- Coordinates must be inside map bounds (`MAP_ROWS` x `MAP_COLS` by default).
+- `tileType` must be a non-negative integer.
+- Coordinates must stay within the active map bounds.
+- Any tile not listed in `[tiles_sparse]` is treated as `VOID_TILE` at runtime.
 
 Example:
 
@@ -29,7 +26,17 @@ Example:
 6,1,2
 ```
 
-## Bake command
+## MapBaker.exe
+
+`MapBaker.exe` is an offline command-line helper built with the project. It is not used by the running game.
+
+What it does:
+
+- validates that a map file parses correctly
+- checks that coordinates stay inside the requested row/column bounds
+- rewrites the file into canonical sorted `[tiles_sparse]` order
+
+Typical usage:
 
 ```powershell
 .\output\MapBaker.exe src\maps\tutorial_island.txt
@@ -42,7 +49,16 @@ Optional dimensions:
 .\output\MapBaker.exe src\maps\my_level.txt 20 20
 ```
 
-## In-Game Map Creator Export
+Recommended workflow:
 
-Map creator mode exports `map_creator_export.txt` at repo root.
-That file follows the same sparse-only format and can be moved into `src/maps/` as needed.
+1. Edit or export a sparse map file.
+2. Run `MapBaker.exe` if you want validation and normalized ordering.
+3. Launch `FactoryGame`.
+
+## Map Creator Export
+
+Map creator mode exports `map_creator_export.txt` at the repo root.
+
+- The export uses the same `[tiles_sparse]` format described above.
+- The export only contains terrain tile data.
+- If you want that file to become a level source file, move or copy it into `src/maps/` and optionally run `MapBaker.exe` on it.

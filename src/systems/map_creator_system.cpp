@@ -3,9 +3,9 @@
 
 #include "systems/map_creator_system.h"
 
-#include "assets/sprite_registry.h"
-#include "core/app.h"
+#include "assets/sprite/sprite_registry.h"
 #include "core/config.h"
+#include "core/game_state.h"
 #include "levels/map_text_io.h"
 #include "math/iso_math.h"
 
@@ -37,6 +37,10 @@ constexpr int kPaletteItemsPerPage = kPaletteColumns * kPaletteRows;
 
 constexpr SDL_FRect kPrevPageButtonRect = {0.0f, 0.0f, 90.0f, 30.0f};
 constexpr SDL_FRect kNextPageButtonRect = {0.0f, 0.0f, 90.0f, 30.0f};
+
+MapCreatorState& creator() {
+    return game_state::mapCreator;
+}
 
 bool pointInRect(float x, float y, const SDL_FRect& rect) {
     return x >= rect.x &&
@@ -119,53 +123,39 @@ std::vector<PaletteButton> buildPaletteButtons(const SDL_FRect& modalRect, int p
     return buttons;
 }
 
-SDL_FPoint screenToWorld(float screenX, float screenY, float cameraX, float cameraY) {
-    const float relX = screenX - WINDOW_WIDTH * 0.5f;
-    const float relY = screenY - WINDOW_HEIGHT * 0.5f;
-
-    const float a = relX / (TILE_WIDTH * 0.5f);
-    const float b = relY / (TILE_HEIGHT * 0.5f);
-
-    return {
-        cameraX + (a + b) * 0.5f,
-        cameraY + (b - a) * 0.5f
-    };
-}
-
-void updateHoveredTile(App& app) {
+void updateHoveredTile() {
     float mouseX = 0.0f;
     float mouseY = 0.0f;
     SDL_GetMouseState(&mouseX, &mouseY);
 
-    const SDL_FPoint world = screenToWorld(mouseX, mouseY, app.mapCreator.camera.x, app.mapCreator.camera.y);
-
+    const SDL_FPoint world = screenToWorld(mouseX, mouseY, creator().camera.x, creator().camera.y);
     const int col = static_cast<int>(std::floor(world.x + 0.5f));
     const int row = static_cast<int>(std::floor(world.y + 0.5f));
 
-    if (row < 0 || row >= static_cast<int>(app.map.tiles.size())) {
-        app.mapCreator.hoveredTile = {-1, -1};
+    if (row < 0 || row >= static_cast<int>(game_state::map.tiles.size())) {
+        creator().hoveredTile = {-1, -1};
         return;
     }
-    if (col < 0 || col >= static_cast<int>(app.map.tiles[static_cast<size_t>(row)].size())) {
-        app.mapCreator.hoveredTile = {-1, -1};
+    if (col < 0 || col >= static_cast<int>(game_state::map.tiles[static_cast<size_t>(row)].size())) {
+        creator().hoveredTile = {-1, -1};
         return;
     }
 
-    app.mapCreator.hoveredTile = {col, row};
+    creator().hoveredTile = {col, row};
 }
 
-void setStatus(App& app, const std::string& text, Uint64 durationMs = 3000) {
-    app.mapCreator.statusText = text;
-    app.mapCreator.statusUntilTicks = SDL_GetTicks() + durationMs;
+void setStatus(const std::string& text, Uint64 durationMs = 3000) {
+    creator().statusText = text;
+    creator().statusUntilTicks = SDL_GetTicks() + durationMs;
 }
 
-bool isHoverValid(const App& app) {
-    const int col = app.mapCreator.hoveredTile.x;
-    const int row = app.mapCreator.hoveredTile.y;
-    if (row < 0 || row >= static_cast<int>(app.map.tiles.size())) {
+bool isHoverValid() {
+    const int col = creator().hoveredTile.x;
+    const int row = creator().hoveredTile.y;
+    if (row < 0 || row >= static_cast<int>(game_state::map.tiles.size())) {
         return false;
     }
-    if (col < 0 || col >= static_cast<int>(app.map.tiles[static_cast<size_t>(row)].size())) {
+    if (col < 0 || col >= static_cast<int>(game_state::map.tiles[static_cast<size_t>(row)].size())) {
         return false;
     }
     return true;
@@ -175,24 +165,24 @@ bool isTileTypeValid(int tileType) {
     return tileType >= 0 && tileType < static_cast<int>(g_palette.size());
 }
 
-void paintHoveredTile(App& app, int tileType) {
-    if (!isHoverValid(app) || !isTileTypeValid(tileType)) {
+void paintHoveredTile(int tileType) {
+    if (!isHoverValid() || !isTileTypeValid(tileType)) {
         return;
     }
 
-    const int col = app.mapCreator.hoveredTile.x;
-    const int row = app.mapCreator.hoveredTile.y;
-    app.map.tiles[static_cast<size_t>(row)][static_cast<size_t>(col)] = tileType;
+    const int col = creator().hoveredTile.x;
+    const int row = creator().hoveredTile.y;
+    game_state::map.tiles[static_cast<size_t>(row)][static_cast<size_t>(col)] = tileType;
 }
 
-void eraseHoveredTile(App& app) {
-    if (!isHoverValid(app)) {
+void eraseHoveredTile() {
+    if (!isHoverValid()) {
         return;
     }
 
-    const int col = app.mapCreator.hoveredTile.x;
-    const int row = app.mapCreator.hoveredTile.y;
-    app.map.tiles[static_cast<size_t>(row)][static_cast<size_t>(col)] = VOID_TILE;
+    const int col = creator().hoveredTile.x;
+    const int row = creator().hoveredTile.y;
+    game_state::map.tiles[static_cast<size_t>(row)][static_cast<size_t>(col)] = VOID_TILE;
 }
 
 std::string resolveExportPath() {
@@ -202,7 +192,7 @@ std::string resolveExportPath() {
     if (basePathRaw && *basePathRaw) {
         std::filesystem::path basePath = std::filesystem::path(basePathRaw).lexically_normal();
 
-        // App binaries are emitted to <repo>/output, so parent folder is repo root.
+        // Binaries are emitted to <repo>/output, so its parent is the repo root.
         if (!basePath.empty() && basePath.filename() == "output") {
             root = basePath.parent_path();
         } else {
@@ -233,62 +223,63 @@ bool rebuildPalette(std::string& errorOut) {
 
     return true;
 }
-void exportMap(App& app) {
+
+void exportMap() {
     std::string error;
     const std::string outputPath = resolveExportPath();
-    if (!map_text_io::writeMapFileFromDense(outputPath, app.map.tiles, VOID_TILE, error)) {
-        setStatus(app, "Export failed: " + error, 5000);
+    if (!map_text_io::writeMapFileFromDense(outputPath, game_state::map.tiles, VOID_TILE, error)) {
+        setStatus("Export failed: " + error, 5000);
         SDL_Log("MapCreator export failed: %s", error.c_str());
         return;
     }
 
-    setStatus(app, "Exported: " + outputPath, 5000);
+    setStatus("Exported: " + outputPath, 5000);
     SDL_Log("MapCreator export wrote: %s", outputPath.c_str());
 }
 
-void loadFromSourceOrScratch(App& app) {
-    app.map.tiles.assign(MAP_ROWS, std::vector<int>(MAP_COLS, VOID_TILE));
-    app.map.items.clear();
-    app.map.levelId = "map_creator";
-    app.map.exitTargetLevelId.clear();
-    app.map.exitZoneStartCol = -1;
-    app.map.exitZoneEndCol = -1;
-    app.map.exitZoneStartRow = -1;
-    app.map.exitZoneEndRow = -1;
+void loadFromSourceOrScratch() {
+    game_state::map.tiles.assign(MAP_ROWS, std::vector<int>(MAP_COLS, VOID_TILE));
+    game_state::map.items.clear();
+    game_state::map.levelId = "map_creator";
+    game_state::map.exitTargetLevelId.clear();
+    game_state::map.exitZoneStartCol = -1;
+    game_state::map.exitZoneEndCol = -1;
+    game_state::map.exitZoneStartRow = -1;
+    game_state::map.exitZoneEndRow = -1;
 
     const std::string sourcePath = MAP_CREATOR_SOURCE_MAP;
     if (!sourcePath.empty()) {
         std::string error;
-        if (!map_text_io::loadTilesFromFile(sourcePath, MAP_ROWS, MAP_COLS, app.map.tiles, error)) {
-            setStatus(app, "Source load failed, using scratch map.", 5000);
+        if (!map_text_io::loadTilesFromFile(sourcePath, MAP_ROWS, MAP_COLS, game_state::map.tiles, error)) {
+            setStatus("Source load failed, using scratch map.", 5000);
             SDL_Log("MapCreator source map load failed for %s: %s", sourcePath.c_str(), error.c_str());
         } else {
-            setStatus(app, "MapCreator source map loaded: " + sourcePath, 5000);
+            setStatus("MapCreator source map loaded: " + sourcePath, 5000);
         }
     } else {
-        setStatus(app, "MapCreator scratch map loaded.");
+        setStatus("MapCreator scratch map loaded.");
     }
 }
 
-void handlePaletteClick(App& app, float mouseX, float mouseY) {
+void handlePaletteClick(float mouseX, float mouseY) {
     const SDL_FRect modal = centeredModalRect();
 
     const SDL_FRect prevRect = prevButtonRect(modal);
     const SDL_FRect nextRect = nextButtonRect(modal);
     if (pointInRect(mouseX, mouseY, prevRect)) {
-        app.mapCreator.palettePage = std::max(0, app.mapCreator.palettePage - 1);
+        creator().palettePage = std::max(0, creator().palettePage - 1);
         return;
     }
     if (pointInRect(mouseX, mouseY, nextRect)) {
-        app.mapCreator.palettePage = std::min(maxPalettePage(), app.mapCreator.palettePage + 1);
+        creator().palettePage = std::min(maxPalettePage(), creator().palettePage + 1);
         return;
     }
 
-    const std::vector<PaletteButton> buttons = buildPaletteButtons(modal, app.mapCreator.palettePage);
+    const std::vector<PaletteButton> buttons = buildPaletteButtons(modal, creator().palettePage);
     for (const auto& button : buttons) {
         if (pointInRect(mouseX, mouseY, button.rect)) {
-            app.mapCreator.selectedTileType = button.tileType;
-            app.mapCreator.paletteOpen = false;
+            creator().selectedTileType = button.tileType;
+            creator().paletteOpen = false;
             return;
         }
     }
@@ -306,19 +297,19 @@ void drawButton(SDL_Renderer* renderer, const SDL_FRect& rect, const char* label
     SDL_RenderDebugText(renderer, rect.x + 10.0f, rect.y + 9.0f, label);
 }
 
-void drawHoveredTileOutline(App& app) {
-    if (!isHoverValid(app)) {
+void drawHoveredTileOutline() {
+    if (!isHoverValid()) {
         return;
     }
 
-    const int col = app.mapCreator.hoveredTile.x;
-    const int row = app.mapCreator.hoveredTile.y;
+    const int col = creator().hoveredTile.x;
+    const int row = creator().hoveredTile.y;
 
     const SDL_FPoint screenPos = worldToScreen(
         static_cast<float>(col),
         static_cast<float>(row),
-        app.mapCreator.camera.x,
-        app.mapCreator.camera.y
+        creator().camera.x,
+        creator().camera.y
     );
 
     const float centerX = std::round(screenPos.x + WINDOW_WIDTH * 0.5f);
@@ -329,17 +320,17 @@ void drawHoveredTileOutline(App& app) {
     SDL_FPoint bottom = {centerX, centerY + TILE_HEIGHT * 0.5f};
     SDL_FPoint left = {centerX - TILE_WIDTH * 0.5f, centerY};
 
-    SDL_SetRenderDrawColor(app.renderer, 255, 220, 80, 255);
-    SDL_RenderLine(app.renderer, top.x, top.y, right.x, right.y);
-    SDL_RenderLine(app.renderer, right.x, right.y, bottom.x, bottom.y);
-    SDL_RenderLine(app.renderer, bottom.x, bottom.y, left.x, left.y);
-    SDL_RenderLine(app.renderer, left.x, left.y, top.x, top.y);
+    SDL_SetRenderDrawColor(game_state::renderer, 255, 220, 80, 255);
+    SDL_RenderLine(game_state::renderer, top.x, top.y, right.x, right.y);
+    SDL_RenderLine(game_state::renderer, right.x, right.y, bottom.x, bottom.y);
+    SDL_RenderLine(game_state::renderer, bottom.x, bottom.y, left.x, left.y);
+    SDL_RenderLine(game_state::renderer, left.x, left.y, top.x, top.y);
 }
 
-void clampPaletteState(App& app) {
-    app.mapCreator.palettePage = std::clamp(app.mapCreator.palettePage, 0, maxPalettePage());
-    if (!isTileTypeValid(app.mapCreator.selectedTileType)) {
-        app.mapCreator.selectedTileType = g_palette.empty() ? 0 : 0;
+void clampPaletteState() {
+    creator().palettePage = std::clamp(creator().palettePage, 0, maxPalettePage());
+    if (!isTileTypeValid(creator().selectedTileType)) {
+        creator().selectedTileType = 0;
     }
 }
 
@@ -347,64 +338,63 @@ void clampPaletteState(App& app) {
 
 namespace map_creator_system {
 
-void initialize(App& app) {
-    app.mapCreator.enabled = MAP_CREATOR;
-
-    app.mapCreator.paletteOpen = true;
-    app.mapCreator.selectedTileType = 0;
-    app.mapCreator.palettePage = 0;
-    app.mapCreator.camera = {MAP_COLS * 0.5f, MAP_ROWS * 0.5f};
-    app.mapCreator.hoveredTile = {-1, -1};
-    app.mapCreator.statusText.clear();
-    app.mapCreator.statusUntilTicks = 0;
+void initialize() {
+    creator().enabled = MAP_CREATOR;
+    creator().paletteOpen = true;
+    creator().selectedTileType = 0;
+    creator().palettePage = 0;
+    creator().camera = {MAP_COLS * 0.5f, MAP_ROWS * 0.5f};
+    creator().hoveredTile = {-1, -1};
+    creator().statusText.clear();
+    creator().statusUntilTicks = 0;
 
     std::string paletteBuildError;
     if (!rebuildPalette(paletteBuildError)) {
-        if (app.mapCreator.enabled) {
-            setStatus(app, "Palette load failed: " + paletteBuildError, 5000);
+        if (creator().enabled) {
+            setStatus("Palette load failed: " + paletteBuildError, 5000);
         }
         SDL_Log("MapCreator palette load failed: %s", paletteBuildError.c_str());
     }
 
-    if (!app.mapCreator.enabled) {
+    if (!creator().enabled) {
         return;
     }
 
-    loadFromSourceOrScratch(app);
-    clampPaletteState(app);
+    loadFromSourceOrScratch();
+    clampPaletteState();
 }
 
-void handleEvent(App& app, const SDL_Event& event) {
-    if (!app.mapCreator.enabled) {
+void handleEvent(const SDL_Event& event) {
+    if (!creator().enabled) {
         return;
     }
 
     if (event.type == SDL_EVENT_KEY_DOWN) {
         if (event.key.key == SDLK_TAB) {
-            app.mapCreator.paletteOpen = !app.mapCreator.paletteOpen;
+            creator().paletteOpen = !creator().paletteOpen;
             return;
         }
-        if (event.key.key == SDLK_ESCAPE && app.mapCreator.paletteOpen) {
-            app.mapCreator.paletteOpen = false;
+        if (event.key.key == SDLK_ESCAPE && creator().paletteOpen) {
+            creator().paletteOpen = false;
             return;
         }
 
-        if (event.key.key >= SDLK_1 && event.key.key <= SDLK_9 && app.mapCreator.paletteOpen) {
+        if (event.key.key >= SDLK_1 && event.key.key <= SDLK_9 && creator().paletteOpen) {
             const int digitIndex = static_cast<int>(event.key.key - SDLK_1);
-            const int candidate = app.mapCreator.palettePage * kPaletteItemsPerPage + digitIndex;
+            const int candidate = creator().palettePage * kPaletteItemsPerPage + digitIndex;
             if (isTileTypeValid(candidate)) {
-                app.mapCreator.selectedTileType = candidate;
-                app.mapCreator.paletteOpen = false;
+                creator().selectedTileType = candidate;
+                creator().paletteOpen = false;
             }
             return;
         }
     }
 
-    if (event.type == SDL_EVENT_MOUSE_WHEEL && app.mapCreator.paletteOpen) {
+    if (event.type == SDL_EVENT_MOUSE_WHEEL && creator().paletteOpen) {
         if (event.wheel.y > 0.0f) {
-            app.mapCreator.palettePage = std::max(0, app.mapCreator.palettePage - 1);
+            creator().palettePage = std::max(0, creator().palettePage - 1);
         } else if (event.wheel.y < 0.0f) {
-            app.mapCreator.palettePage = std::min(maxPalettePage(), app.mapCreator.palettePage + 1);
+            creator().palettePage = std::min(maxPalettePage(), creator().palettePage + 1);
         }
         return;
     }
@@ -418,32 +408,32 @@ void handleEvent(App& app, const SDL_Event& event) {
 
     if (event.button.button == SDL_BUTTON_LEFT) {
         if (pointInRect(mouseX, mouseY, kExportButtonRect)) {
-            exportMap(app);
+            exportMap();
             return;
         }
         if (pointInRect(mouseX, mouseY, kPaletteButtonRect)) {
-            app.mapCreator.paletteOpen = !app.mapCreator.paletteOpen;
+            creator().paletteOpen = !creator().paletteOpen;
             return;
         }
-        if (app.mapCreator.paletteOpen) {
-            handlePaletteClick(app, mouseX, mouseY);
+        if (creator().paletteOpen) {
+            handlePaletteClick(mouseX, mouseY);
             return;
         }
 
-        paintHoveredTile(app, app.mapCreator.selectedTileType);
+        paintHoveredTile(creator().selectedTileType);
     } else if (event.button.button == SDL_BUTTON_RIGHT) {
-        if (!app.mapCreator.paletteOpen) {
-            eraseHoveredTile(app);
+        if (!creator().paletteOpen) {
+            eraseHoveredTile();
         }
     }
 }
 
-void update(App& app, float deltaTime) {
-    if (!app.mapCreator.enabled) {
+void update(float deltaTime) {
+    if (!creator().enabled) {
         return;
     }
 
-    clampPaletteState(app);
+    clampPaletteState();
 
     const bool* keys = SDL_GetKeyboardState(nullptr);
     float dx = 0.0f;
@@ -458,11 +448,11 @@ void update(App& app, float deltaTime) {
         const float len = std::sqrt(dx * dx + dy * dy);
         dx /= len;
         dy /= len;
-        app.mapCreator.camera.x += dx * kCameraSpeedTilesPerSecond * deltaTime;
-        app.mapCreator.camera.y += dy * kCameraSpeedTilesPerSecond * deltaTime;
+        creator().camera.x += dx * kCameraSpeedTilesPerSecond * deltaTime;
+        creator().camera.y += dy * kCameraSpeedTilesPerSecond * deltaTime;
     }
 
-    updateHoveredTile(app);
+    updateHoveredTile();
 
     float mouseX = 0.0f;
     float mouseY = 0.0f;
@@ -470,28 +460,28 @@ void update(App& app, float deltaTime) {
     const bool overUi = pointInRect(mouseX, mouseY, kExportButtonRect) ||
         pointInRect(mouseX, mouseY, kPaletteButtonRect);
 
-    if (!app.mapCreator.paletteOpen && !overUi) {
+    if (!creator().paletteOpen && !overUi) {
         if (mouseState & SDL_BUTTON_LMASK) {
-            paintHoveredTile(app, app.mapCreator.selectedTileType);
+            paintHoveredTile(creator().selectedTileType);
         } else if (mouseState & SDL_BUTTON_RMASK) {
-            eraseHoveredTile(app);
+            eraseHoveredTile();
         }
     }
 }
 
-void renderOverlay(App& app) {
-    if (!app.mapCreator.enabled) {
+void renderOverlay() {
+    if (!creator().enabled) {
         return;
     }
 
-    drawHoveredTileOutline(app);
+    drawHoveredTileOutline();
 
-    drawButton(app.renderer, kExportButtonRect, "Export", false);
-    drawButton(app.renderer, kPaletteButtonRect, "Tiles (TAB)", app.mapCreator.paletteOpen);
+    drawButton(game_state::renderer, kExportButtonRect, "Export", false);
+    drawButton(game_state::renderer, kPaletteButtonRect, "Tiles (TAB)", creator().paletteOpen);
 
-    const int selected = app.mapCreator.selectedTileType;
+    const int selected = creator().selectedTileType;
     SDL_RenderDebugTextFormat(
-        app.renderer,
+        game_state::renderer,
         12.0f,
         52.0f,
         "Selected tile: %d of %d. LMB paint, RMB erase, WASD camera.",
@@ -501,7 +491,7 @@ void renderOverlay(App& app) {
 
     if (isTileTypeValid(selected)) {
         SDL_RenderDebugTextFormat(
-            app.renderer,
+            game_state::renderer,
             12.0f,
             72.0f,
             "Selected asset: %s",
@@ -510,31 +500,31 @@ void renderOverlay(App& app) {
     }
 
     const Uint64 now = SDL_GetTicks();
-    if (!app.mapCreator.statusText.empty() && app.mapCreator.statusUntilTicks > now) {
-        SDL_RenderDebugText(app.renderer, 12.0f, 92.0f, app.mapCreator.statusText.c_str());
+    if (!creator().statusText.empty() && creator().statusUntilTicks > now) {
+        SDL_RenderDebugText(game_state::renderer, 12.0f, 92.0f, creator().statusText.c_str());
     }
 
-    if (!app.mapCreator.paletteOpen) {
+    if (!creator().paletteOpen) {
         return;
     }
 
-    SDL_SetRenderDrawBlendMode(app.renderer, SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(app.renderer, 0, 0, 0, 130);
+    SDL_SetRenderDrawBlendMode(game_state::renderer, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(game_state::renderer, 0, 0, 0, 130);
     SDL_FRect dimRect = {0.0f, 0.0f, static_cast<float>(WINDOW_WIDTH), static_cast<float>(WINDOW_HEIGHT)};
-    SDL_RenderFillRect(app.renderer, &dimRect);
+    SDL_RenderFillRect(game_state::renderer, &dimRect);
 
     const SDL_FRect modal = centeredModalRect();
-    SDL_SetRenderDrawColor(app.renderer, 32, 32, 40, 240);
-    SDL_RenderFillRect(app.renderer, &modal);
-    SDL_SetRenderDrawColor(app.renderer, 220, 220, 220, 255);
-    SDL_RenderRect(app.renderer, &modal);
+    SDL_SetRenderDrawColor(game_state::renderer, 32, 32, 40, 240);
+    SDL_RenderFillRect(game_state::renderer, &modal);
+    SDL_SetRenderDrawColor(game_state::renderer, 220, 220, 220, 255);
+    SDL_RenderRect(game_state::renderer, &modal);
 
-    SDL_RenderDebugText(app.renderer, modal.x + 16.0f, modal.y + 16.0f, "Tile Picker (sprite_registry environment keys)");
+    SDL_RenderDebugText(game_state::renderer, modal.x + 16.0f, modal.y + 16.0f, "Tile Picker (sprite_registry environment keys)");
 
-    const int page = app.mapCreator.palettePage;
+    const int page = creator().palettePage;
     const int maxPage = maxPalettePage();
     SDL_RenderDebugTextFormat(
-        app.renderer,
+        game_state::renderer,
         modal.x + 16.0f,
         modal.y + 34.0f,
         "Page %d/%d (mouse wheel or Prev/Next)",
@@ -544,23 +534,23 @@ void renderOverlay(App& app) {
 
     const std::vector<PaletteButton> buttons = buildPaletteButtons(modal, page);
     for (const auto& button : buttons) {
-        SDL_SetRenderDrawColor(app.renderer, 80, 80, 90, 255);
-        SDL_RenderFillRect(app.renderer, &button.rect);
+        SDL_SetRenderDrawColor(game_state::renderer, 80, 80, 90, 255);
+        SDL_RenderFillRect(game_state::renderer, &button.rect);
 
         SDL_Texture* texture = getTextureForTileType(button.tileType);
         if (texture) {
-            SDL_RenderTexture(app.renderer, texture, nullptr, &button.rect);
+            SDL_RenderTexture(game_state::renderer, texture, nullptr, &button.rect);
         } else {
-            SDL_SetRenderDrawColor(app.renderer, 130, 40, 40, 255);
+            SDL_SetRenderDrawColor(game_state::renderer, 130, 40, 40, 255);
             SDL_RenderLine(
-                app.renderer,
+                game_state::renderer,
                 button.rect.x,
                 button.rect.y,
                 button.rect.x + button.rect.w,
                 button.rect.y + button.rect.h
             );
             SDL_RenderLine(
-                app.renderer,
+                game_state::renderer,
                 button.rect.x + button.rect.w,
                 button.rect.y,
                 button.rect.x,
@@ -568,14 +558,14 @@ void renderOverlay(App& app) {
             );
         }
 
-        if (button.tileType == app.mapCreator.selectedTileType) {
-            SDL_SetRenderDrawColor(app.renderer, 255, 220, 80, 255);
+        if (button.tileType == creator().selectedTileType) {
+            SDL_SetRenderDrawColor(game_state::renderer, 255, 220, 80, 255);
         } else {
-            SDL_SetRenderDrawColor(app.renderer, 200, 200, 200, 255);
+            SDL_SetRenderDrawColor(game_state::renderer, 200, 200, 200, 255);
         }
-        SDL_RenderRect(app.renderer, &button.rect);
+        SDL_RenderRect(game_state::renderer, &button.rect);
         SDL_RenderDebugTextFormat(
-            app.renderer,
+            game_state::renderer,
             button.rect.x + 4.0f,
             button.rect.y + 4.0f,
             "%d",
@@ -583,12 +573,11 @@ void renderOverlay(App& app) {
         );
     }
 
-    drawButton(app.renderer, prevButtonRect(modal), "Prev", page > 0);
-    drawButton(app.renderer, nextButtonRect(modal), "Next", page < maxPage);
+    drawButton(game_state::renderer, prevButtonRect(modal), "Prev", page > 0);
+    drawButton(game_state::renderer, nextButtonRect(modal), "Next", page < maxPage);
 }
 
-void shutdown(App& app) {
-    (void)app;
+void shutdown() {
     destroyPaletteTextures();
 }
 
