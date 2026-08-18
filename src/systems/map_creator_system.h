@@ -7,8 +7,14 @@
 
 namespace map_creator_system {
 
-// Purpose: Initialize map-creator state and map data.
+// Purpose: Initialize map-creator resources and optional startup mode.
 void initialize();
+
+// Purpose: Enter map-creator mode from gameplay.
+bool enter();
+
+// Purpose: Exit map-creator mode and restore gameplay state.
+void exit();
 
 // Purpose: Process map-creator specific events.
 void handleEvent(const SDL_Event& event);
@@ -27,5 +33,8 @@ SDL_Texture* getTextureForTileType(int tileType);
 
 // Purpose: Get tile palette count for creator mode.
 int getTilePaletteCount();
+
+// Purpose: Read current runtime enabled state.
+bool isEnabled();
 
 } // namespace map_creator_system

@@ -123,6 +123,93 @@ std::vector<PaletteButton> buildPaletteButtons(const SDL_FRect& modalRect, int p
     return buttons;
 }
 
+void resetUiState() {
+    creator().paletteOpen = true;
+    creator().selectedTileType = 0;
+    creator().palettePage = 0;
+    creator().camera = {MAP_COLS * 0.5f, MAP_ROWS * 0.5f};
+    creator().hoveredTile = {-1, -1};
+    creator().statusText.clear();
+    creator().statusUntilTicks = 0;
+}
+
+PlayerStateSnapshot capturePlayerState() {
+    PlayerStateSnapshot snapshot;
+    if (!game_state::player) {
+        return snapshot;
+    }
+
+    snapshot.tileX = game_state::player->tileX;
+    snapshot.tileY = game_state::player->tileY;
+    snapshot.targetX = game_state::player->targetX;
+    snapshot.targetY = game_state::player->targetY;
+    snapshot.logicalX = game_state::player->logicalX;
+    snapshot.logicalY = game_state::player->logicalY;
+
+    if (game_state::player->anim) {
+        snapshot.animationAction = game_state::player->anim->currentAction;
+        snapshot.animationPlaying = game_state::player->anim->play;
+        snapshot.animationTimer = game_state::player->anim->animationTimer;
+    }
+
+    if (game_state::player->sprite) {
+        snapshot.frameIndex = game_state::player->sprite->frameIndex;
+        snapshot.animationKey = game_state::player->sprite->animationKey;
+    }
+
+    return snapshot;
+}
+
+void restorePlayerState(const PlayerStateSnapshot& snapshot) {
+    if (!game_state::player) {
+        return;
+    }
+
+    game_state::player->tileX = snapshot.tileX;
+    game_state::player->tileY = snapshot.tileY;
+    game_state::player->targetX = snapshot.targetX;
+    game_state::player->targetY = snapshot.targetY;
+    game_state::player->logicalX = snapshot.logicalX;
+    game_state::player->logicalY = snapshot.logicalY;
+
+    if (game_state::player->anim) {
+        if (!snapshot.animationAction.empty()) {
+            game_state::player->anim->setAction(snapshot.animationAction);
+        }
+        game_state::player->anim->play = snapshot.animationPlaying;
+        game_state::player->anim->animationTimer = snapshot.animationTimer;
+    }
+
+    if (game_state::player->sprite) {
+        game_state::player->sprite->frameIndex = snapshot.frameIndex;
+        game_state::player->sprite->animationKey = snapshot.animationKey;
+    }
+
+    game_state::player->calculateDepth();
+}
+
+void captureGameplaySnapshot() {
+    creator().gameplaySnapshot.map = map_snapshot::captureMap(game_state::map);
+    creator().gameplaySnapshot.inventory = map_snapshot::captureInventory(game_state::inventory);
+    creator().gameplaySnapshot.player = capturePlayerState();
+    creator().gameplaySnapshot.transition = game_state::transition;
+    creator().gameplaySnapshot.wasInExitZone = game_state::wasInExitZone;
+    creator().gameplaySnapshot.hasValue = true;
+}
+
+void restoreGameplaySnapshot() {
+    if (!creator().gameplaySnapshot.hasValue) {
+        return;
+    }
+
+    map_snapshot::restoreMap(game_state::map, creator().gameplaySnapshot.map);
+    map_snapshot::restoreInventory(game_state::inventory, creator().gameplaySnapshot.inventory);
+    restorePlayerState(creator().gameplaySnapshot.player);
+    game_state::transition = creator().gameplaySnapshot.transition;
+    game_state::wasInExitZone = creator().gameplaySnapshot.wasInExitZone;
+    creator().gameplaySnapshot.hasValue = false;
+}
+
 void updateHoveredTile() {
     float mouseX = 0.0f;
     float mouseY = 0.0f;
@@ -238,9 +325,10 @@ void exportMap() {
 }
 
 void loadFromSourceOrScratch() {
+    game_state::map.clearItems();
     game_state::map.tiles.assign(MAP_ROWS, std::vector<int>(MAP_COLS, VOID_TILE));
-    game_state::map.items.clear();
     game_state::map.levelId = "map_creator";
+    game_state::map.playerSpawn = {MAP_COLS * 0.5f, MAP_ROWS * 0.5f};
     game_state::map.exitTargetLevelId.clear();
     game_state::map.exitZoneStartCol = -1;
     game_state::map.exitZoneEndCol = -1;
@@ -339,29 +427,50 @@ void clampPaletteState() {
 namespace map_creator_system {
 
 void initialize() {
-    creator().enabled = MAP_CREATOR;
-    creator().paletteOpen = true;
-    creator().selectedTileType = 0;
-    creator().palettePage = 0;
-    creator().camera = {MAP_COLS * 0.5f, MAP_ROWS * 0.5f};
-    creator().hoveredTile = {-1, -1};
-    creator().statusText.clear();
-    creator().statusUntilTicks = 0;
+    creator().enabled = false;
+    creator().gameplaySnapshot.hasValue = false;
+    resetUiState();
 
     std::string paletteBuildError;
     if (!rebuildPalette(paletteBuildError)) {
-        if (creator().enabled) {
-            setStatus("Palette load failed: " + paletteBuildError, 5000);
-        }
         SDL_Log("MapCreator palette load failed: %s", paletteBuildError.c_str());
     }
 
+    if (MAP_CREATOR) {
+        enter();
+    }
+}
+
+bool enter() {
+    if (creator().enabled) {
+        return true;
+    }
+
+    if (g_palette.empty()) {
+        std::string paletteBuildError;
+        if (!rebuildPalette(paletteBuildError)) {
+            setStatus("Palette load failed: " + paletteBuildError, 5000);
+            SDL_Log("MapCreator palette load failed: %s", paletteBuildError.c_str());
+        }
+    }
+
+    captureGameplaySnapshot();
+    creator().enabled = true;
+    resetUiState();
+    loadFromSourceOrScratch();
+    clampPaletteState();
+    return true;
+}
+
+void exit() {
     if (!creator().enabled) {
         return;
     }
 
-    loadFromSourceOrScratch();
-    clampPaletteState();
+    creator().enabled = false;
+    creator().paletteOpen = false;
+    creator().hoveredTile = {-1, -1};
+    restoreGameplaySnapshot();
 }
 
 void handleEvent(const SDL_Event& event) {
@@ -590,6 +699,10 @@ SDL_Texture* getTextureForTileType(int tileType) {
 
 int getTilePaletteCount() {
     return static_cast<int>(g_palette.size());
+}
+
+bool isEnabled() {
+    return creator().enabled;
 }
 
 } // namespace map_creator_system

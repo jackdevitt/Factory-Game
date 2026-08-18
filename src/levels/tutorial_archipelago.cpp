@@ -66,7 +66,7 @@ void buildTutorialArchipelago(Map& map) {
     map.exitZoneEndRow = -1;
     map.exitZoneColor = {60, 170, 90, 255};
     map.exitTargetLevelId = "tutorial_island";
-    map.items.clear();
+    map.clearItems();
 
     std::string error;
     if (!map_text_io::loadTilesFromFile("src/maps/tutorial_archipelago.txt", MAP_ROWS, MAP_COLS, map.tiles, error)) {

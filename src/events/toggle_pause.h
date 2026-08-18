@@ -18,6 +18,9 @@ protected:
 
     void execute(void* data) override {
         if (layer_manager::pauseLayer.isShown) {
+            if (layer_manager::pauseLayer.handleEscape()) {
+                return;
+            }
             input_system::defaultBindings();
             layer_manager::hideLayer("pause");
         } else {

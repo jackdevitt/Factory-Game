@@ -91,7 +91,25 @@ int main(int argc, char* argv[]) {
                 WINDOW_HEIGHT = event.window.data2;
             }
 
+            if (layer_manager::pauseLayer.isShown) {
+                if (event.type == SDL_EVENT_KEY_DOWN) {
+                    input_system::handleKey(event.key.key);
+                }
+                if (event.type == SDL_EVENT_MOUSE_MOTION)
+                    input_system::handleMouseMotion(event.motion.x, event.motion.y);
+                if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
+                    input_system::handleMouseButton(event.button.button, event.button.x, event.button.y);
+                continue;
+            }
+
             if (game_state::mapCreator.enabled) {
+                if (event.type == SDL_EVENT_KEY_DOWN &&
+                    event.key.key == SDLK_ESCAPE &&
+                    !game_state::mapCreator.paletteOpen) {
+                    event_registry::invoke("toggle_pause");
+                    continue;
+                }
+
                 map_creator_system::handleEvent(event);
                 continue;
             }
@@ -106,7 +124,9 @@ int main(int argc, char* argv[]) {
                 input_system::handleMouseButton(event.button.button, event.button.x, event.button.y);
         }
 
-        if (game_state::mapCreator.enabled) {
+        if (layer_manager::pauseLayer.isShown) {
+            // Pause UI owns the frame; gameplay and creator updates stay frozen.
+        } else if (game_state::mapCreator.enabled) {
             map_creator_system::update(deltaTime);
         } else if (!game_state::paused) {
             input_system::handleMovement(game_state::player, deltaTime);
@@ -115,7 +135,9 @@ int main(int argc, char* argv[]) {
         }
 
         layer_manager::render();
-        map_creator_system::renderOverlay();
+        if (!layer_manager::pauseLayer.isShown) {
+            map_creator_system::renderOverlay();
+        }
         SDL_RenderPresent(game_state::renderer);
     }
 

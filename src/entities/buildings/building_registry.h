@@ -52,6 +52,15 @@ public:
         return it->second.factory(tile);
     }
 
+    static building* createByEntityId(const std::string& entityId, coordinate tile) {
+        for (const auto& [id, info] : entries()) {
+            if (info.entityId == entityId) {
+                return info.factory(tile);
+            }
+        }
+        return nullptr;
+    }
+
     static const BuildingInfo* getInfo(const std::string& id) {
         auto it = entries().find(id);
         if (it == entries().end()) return nullptr;

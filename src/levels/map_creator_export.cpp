@@ -60,7 +60,7 @@ void buildMapCreatorExport(Map& map) {
     map.exitZoneEndRow = -1;
     map.exitZoneColor = {255, 180, 60, 255};
     map.exitTargetLevelId.clear();
-    map.items.clear();
+    map.clearItems();
 
     std::string loadedPath;
     std::string error;

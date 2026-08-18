@@ -23,10 +23,14 @@ struct Map {
     std::vector<std::vector<int>> tiles;
     std::vector<entity*> items;
 
-    ~Map() {
+    void clearItems() {
         for (auto e : items) {
             delete e;
         }
         items.clear();
+    }
+
+    ~Map() {
+        clearItems();
     }
 };
