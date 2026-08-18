@@ -5,7 +5,6 @@
 #include "events/event_registry.h"
 #include "events/toggle_inventory.h"
 #include "renderer/layer_manager.h"
-#include "renderer/main_layer.h"
 #include "assets/sprite/sprite_registry.h"
 #include "assets/font/font_registry.h"
 #include "levels/level_registry.h"
@@ -17,7 +16,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_image.h>
 #include <SDL3/SDL_main.h>
-#include <SDL3_ttf/SDL_ttf.h>
+#include <SDL3/SDL_ttf.h>
 
 void updateSprites(float deltaTime) {
     for (auto item : game_state::map.items) {
@@ -71,9 +70,7 @@ int main(int argc, char* argv[]) {
     game_state::player->targetY = game_state::map.playerSpawn.y;
     game_state::player->calculateDepth();
 
-    // Layers, events, items
-    static MainLayer mainLayer;
-    layer_manager::addLayer(&mainLayer);
+    layer_manager::showLayer("main");
     initRegistry();
 
     // Main loop
@@ -109,9 +106,7 @@ int main(int argc, char* argv[]) {
             updateSprites(deltaTime);
         }
 
-        for (auto* layer : layer_manager::getLayers()) {
-            layer->render();
-        }
+        layer_manager::render();
         SDL_RenderPresent(game_state::renderer);
     }
 

@@ -6,6 +6,8 @@
 #include "world/map.h"
 #include "config.h"
 #include "systems/inventory_system.h"
+
+#include <unordered_map>
 #include <string>
 
 enum class LevelTransitionPhase {
@@ -42,4 +44,6 @@ namespace game_state {
     inline LevelTransition transition;
     inline Inventory inventory{INVENTORY_CAPACITY};
     inline bool wasInExitZone = false;
+
+    inline std::unordered_map<std::string, SDL_Keycode> keySettings;
 }

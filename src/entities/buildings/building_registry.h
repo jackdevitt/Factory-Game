@@ -10,6 +10,8 @@
 class building;
 
 struct BuildingInfo {
+    std::string entityId;   // the id baked into the building instance itself -
+                             // what sprite_registry lookups should use.
     std::string displayName;
     std::string group;
     std::vector<ItemCost> cost;
@@ -18,6 +20,28 @@ struct BuildingInfo {
 
 class building_registry {
 public:
+    // Registers a building type under `id` (the registry key - used for
+    // create()/getInfo() lookups, and can differ from the building's own
+    // entity id). Reads T::id, T::displayName, T::group, T::cost
+    // directly off the type - no instance construction needed.
+    //
+    //   building_registry::registerBuilding<Furnace>("Furnace");
+    //
+    template <typename T>
+    static void registerBuilding(const std::string& id) {
+        BuildingInfo info;
+        info.entityId = T::id;
+        info.displayName = T::displayName;
+        info.group = T::group;
+        info.cost = T::cost;
+        info.factory = [](coordinate tile) { return new T(tile); };
+
+        entries()[id] = std::move(info);
+    }
+
+    // Manual overload, kept for cases where a building's info is
+    // constructed dynamically rather than coming from a fixed type
+    // (e.g. data-driven/scripted buildings).
     static void registerBuilding(const std::string& id, BuildingInfo info) {
         entries()[id] = std::move(info);
     }

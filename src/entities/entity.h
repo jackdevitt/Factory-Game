@@ -31,10 +31,13 @@ public:
     SDL_FPoint hitboxScalar = {1.0f, 1.0f};
     SDL_FPoint hitboxTransform = {0.0f, 0.0f};
 
+    std::string id = "";
+
     entity(const std::string& spriteKey, coordinate tile) {
         tileX = tile.x;
         tileY = tile.y;
 
+        id = spriteKey;
         const SpriteData& data = sprite_registry::get(spriteKey);
     
         footprintTiles = data.footprintTiles;
@@ -52,6 +55,7 @@ public:
         tileX = x / TILE_WIDTH;
         tileY = y / TILE_HEIGHT;
 
+        id = spriteKey;
         const SpriteData& data = sprite_registry::get(spriteKey);
     
         footprintTiles = data.footprintTiles;

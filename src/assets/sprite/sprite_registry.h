@@ -17,6 +17,10 @@ class sprite_registry {
             return registry.at(key);
         }
 
+        static bool has(const std::string& key) {
+            return registry.find(key) != registry.end();
+        }
+
         static void setRenderer(SDL_Renderer* r) {
             renderer = r;
         }
@@ -158,9 +162,10 @@ class sprite_registry {
             {"Placeholder_1x2", {"placeholders/1x2pHolder(1x2).png", 96, 122, {18.0f, 0.5f}, {1.0f, 2.0f}, {0.1f, 0.1f, 0.9f, 0.9f}, CollisionType::Solid}},
             {"Placeholder_2x2", {"placeholders/2x2TestCube.png", 128, 102, {0.0f, 0.0f}, {2.0f, 2.0f}, {0.1f, 0.1f, 0.9f, 0.9f}, CollisionType::Solid}},
             {"Placeholder_Building", {"placeholders/rotator.png", 128, 102, {0.0f, 0.0f}, {2.0f, 2.0f}, {0.1f, 0.1f, 0.9f, 0.9f}, CollisionType::Solid}},
+            {"Placeholder_Machine", {"placeholders/1x2pMachine.png", 128, 128, {0.0f, 0.0f}, {1.0f, 2.0f}, {0.1f, 0.1f, 0.9f, 0.9f}, CollisionType::Solid}},
 
             //UI
-            {"ui_iron", {"items/iron.png", 95, 95, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None}},
-            {"ui_copper", {"items/copper.png", 95, 95, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None}}
+            {"iron", {"items/iron.png", 95, 95, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None}},
+            {"copper", {"items/copper.png", 95, 95, {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, CollisionType::None}},
         };
 };

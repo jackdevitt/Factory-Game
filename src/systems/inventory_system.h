@@ -1,6 +1,6 @@
-// File: src/items/inventory.h
+// File: src/systems/inventory_system.h
 #pragma once
-#include "items/slot.h"
+#include "items/item.h"
 #include "items/item_registry.h"
 #include "entities/buildings/item_cost.h"
 #include "core/config.h"
@@ -9,6 +9,7 @@
 #include <memory>
 #include <unordered_map>
 #include <algorithm>
+#include <string>
 
 struct ItemEntry {
     int total = 0;
@@ -17,7 +18,7 @@ struct ItemEntry {
 
 struct Inventory {
     int capacity;
-    std::vector<std::optional<std::shared_ptr<Slot>>> slots;
+    std::vector<std::optional<std::shared_ptr<Item>>> slots;
     std::unordered_map<std::string, ItemEntry> itemMap;
 
     Inventory(int capacity) : capacity(capacity), slots(capacity, std::nullopt) {}
