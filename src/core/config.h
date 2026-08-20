@@ -21,7 +21,6 @@ inline constexpr int INVENTORY_CAPACITY = 45;
 
 //DEBUG MODE (Devs only)
 inline constexpr bool DEBUG = false;
-inline constexpr bool MAP_CREATOR = false;
 inline constexpr const char* MAP_CREATOR_SOURCE_MAP = "src/maps/tutorial_island.txt";
 // outputted in output/ folder
 inline constexpr const char* MAP_CREATOR_EXPORT_FILE = "src/maps/map_creator_export.txt";
