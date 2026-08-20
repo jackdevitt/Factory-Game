@@ -40,11 +40,6 @@ struct PlayerStateSnapshot {
     float targetY = 0.0f;
     float logicalX = 0.0f;
     float logicalY = 0.0f;
-    std::string animationAction;
-    bool animationPlaying = false;
-    float animationTimer = 0.0f;
-    int frameIndex = 0;
-    int animationKey = 0;
 };
 
 struct GameplaySnapshot {

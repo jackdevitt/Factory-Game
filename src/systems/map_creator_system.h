@@ -31,9 +31,6 @@ void shutdown();
 // Purpose: Resolve texture used for a creator tileType.
 SDL_Texture* getTextureForTileType(int tileType);
 
-// Purpose: Get tile palette count for creator mode.
-int getTilePaletteCount();
-
 // Purpose: Read current runtime enabled state.
 bool isEnabled();
 

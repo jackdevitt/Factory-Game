@@ -5,7 +5,6 @@
 #include "assets/font/font_registry.h"
 #include "core/game_state.h"
 #include "events/event_registry.h"
-#include "systems/map_creator_system.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_ttf.h>
@@ -146,7 +145,7 @@ private:
             return;
         }
 
-        const char* toggleLabel = map_creator_system::isEnabled()
+        const char* toggleLabel = game_state::mapCreator.enabled
             ? "Map Creator: On"
             : "Map Creator: Off";
         items.push_back({toggleLabel, MenuAction::ToggleMapCreator});
@@ -216,11 +215,7 @@ private:
                 setPage(PausePage::Settings);
                 return;
             case MenuAction::ToggleMapCreator:
-                if (map_creator_system::isEnabled()) {
-                    map_creator_system::exit();
-                } else {
-                    map_creator_system::enter();
-                }
+                event_registry::invoke("toggle_map_creator");
                 rebuildItems();
                 return;
             case MenuAction::Back:

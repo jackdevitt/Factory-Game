@@ -146,17 +146,6 @@ PlayerStateSnapshot capturePlayerState() {
     snapshot.logicalX = game_state::player->logicalX;
     snapshot.logicalY = game_state::player->logicalY;
 
-    if (game_state::player->anim) {
-        snapshot.animationAction = game_state::player->anim->currentAction;
-        snapshot.animationPlaying = game_state::player->anim->play;
-        snapshot.animationTimer = game_state::player->anim->animationTimer;
-    }
-
-    if (game_state::player->sprite) {
-        snapshot.frameIndex = game_state::player->sprite->frameIndex;
-        snapshot.animationKey = game_state::player->sprite->animationKey;
-    }
-
     return snapshot;
 }
 
@@ -171,19 +160,6 @@ void restorePlayerState(const PlayerStateSnapshot& snapshot) {
     game_state::player->targetY = snapshot.targetY;
     game_state::player->logicalX = snapshot.logicalX;
     game_state::player->logicalY = snapshot.logicalY;
-
-    if (game_state::player->anim) {
-        if (!snapshot.animationAction.empty()) {
-            game_state::player->anim->setAction(snapshot.animationAction);
-        }
-        game_state::player->anim->play = snapshot.animationPlaying;
-        game_state::player->anim->animationTimer = snapshot.animationTimer;
-    }
-
-    if (game_state::player->sprite) {
-        game_state::player->sprite->frameIndex = snapshot.frameIndex;
-        game_state::player->sprite->animationKey = snapshot.animationKey;
-    }
 
     game_state::player->calculateDepth();
 }
@@ -692,10 +668,6 @@ SDL_Texture* getTextureForTileType(int tileType) {
         return nullptr;
     }
     return sprite_registry::getEnvironmentTileTexture(tileType);
-}
-
-int getTilePaletteCount() {
-    return static_cast<int>(g_palette.size());
 }
 
 bool isEnabled() {

@@ -4,6 +4,7 @@
 #include "events/event_registry.h"
 #include "events/toggle_inventory.h"
 #include "events/toggle_pause.h"
+#include "events/toggle_map_creator.h"
 #include "events/toggle_build.h"
 #include "events/toggle_placement.h"
 #include "events/gimmie_iron.h"
@@ -24,6 +25,7 @@
 void registerEvents() {
     event_registry::registerEvent(std::make_shared<toggle_inventory>());
     event_registry::registerEvent(std::make_shared<toggle_pause>());
+    event_registry::registerEvent(std::make_shared<toggle_map_creator>());
     event_registry::registerEvent(std::make_shared<toggle_build>());
     event_registry::registerEvent(std::make_shared<toggle_placement>());
     event_registry::registerEvent(std::make_shared<gimmie_iron>());
