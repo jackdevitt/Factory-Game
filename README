@@ -43,10 +43,13 @@ Bake maps after editing sparse tiles:
 See `src/maps/FORMAT.md` for full details.
 
 ## Map Creator Mode
-Enable these values in `src/core/config.h`:
+Open the pause menu with `Esc`, then go to `Settings` and toggle `Map Creator: On/Off`.
 
-- `MAP_CREATOR = true`
-- `MAP_CREATOR_SOURCE_MAP = ""` for scratch, or set to a map path like `"src/maps/tutorial_island.txt"`
+Relevant config:
+
+- `MAP_CREATOR_SOURCE_MAP = ""` for scratch mode
+- `MAP_CREATOR_SOURCE_MAP = "src/maps/tutorial_island.txt"` to load that map when entering creator mode
+- `MAP_CREATOR_EXPORT_FILE = "src/maps/map_creator_export.txt"` for the exported sparse map path
 
 Runtime controls:
 
@@ -56,7 +59,7 @@ Runtime controls:
 - Mouse wheel / `Prev` / `Next`: palette page navigation
 - `Left Click`: paint selected tile
 - `Right Click`: erase to void (`-1`)
-- Top-left `Export` button: writes `map_creator_export.txt` to repo root
+- Top-left `Export` button: writes the sparse export to `src/maps/map_creator_export.txt`
 
 Tile modal source options come from `sprite_registry` entries whose sprite path starts with `environment/`.
 Export output includes `[tiles_sparse]` only.

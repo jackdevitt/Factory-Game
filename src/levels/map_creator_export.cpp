@@ -10,7 +10,6 @@
 
 #include <SDL3/SDL.h>
 
-#include <array>
 #include <string>
 #include <vector>
 
@@ -30,22 +29,8 @@ void buildFallbackExportTiles(Map& map) {
 }
 
 bool loadFirstAvailableExport(Map& map, std::string& loadedPathOut, std::string& errorOut) {
-    const std::array<std::string, 2> candidatePaths = {
-        MAP_CREATOR_EXPORT_FILE,
-        std::string("output/") + MAP_CREATOR_EXPORT_FILE
-    };
-
-    for (const std::string& path : candidatePaths) {
-        std::string pathError;
-        if (map_text_io::loadTilesFromFile(path, MAP_ROWS, MAP_COLS, map.tiles, pathError)) {
-            loadedPathOut = path;
-            errorOut.clear();
-            return true;
-        }
-        errorOut = pathError;
-    }
-
-    return false;
+    loadedPathOut = MAP_CREATOR_EXPORT_FILE;
+    return map_text_io::loadTilesFromFile(loadedPathOut, MAP_ROWS, MAP_COLS, map.tiles, errorOut);
 }
 
 } // namespace

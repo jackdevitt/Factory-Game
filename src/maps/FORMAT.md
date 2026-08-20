@@ -57,8 +57,9 @@ Recommended workflow:
 
 ## Map Creator Export
 
-Map creator mode exports `map_creator_export.txt` at the repo root.
+Map creator mode exports to `src/maps/map_creator_export.txt`.
 
 - The export uses the same `[tiles_sparse]` format described above.
 - The export only contains terrain tile data.
-- If you want that file to become a level source file, move or copy it into `src/maps/` and optionally run `MapBaker.exe` on it.
+- The debug level `map_creator_export` loads that same file directly.
+- You can still run `MapBaker.exe` on the exported file if you want validation and canonical ordering.
