@@ -17,8 +17,7 @@ const LevelDefinition kLevels[] = {
 
 // Purpose: Fetch the default level definition.
 const LevelDefinition& getDefaultLevel() {
-    // TODO undo this when not debugging map creator
-    return kLevels[2];
+    return kLevels[0];
 }
 
 // Purpose: Find a level definition by id.

@@ -436,9 +436,6 @@ void initialize() {
         SDL_Log("MapCreator palette load failed: %s", paletteBuildError.c_str());
     }
 
-    if (MAP_CREATOR) {
-        enter();
-    }
 }
 
 bool enter() {
