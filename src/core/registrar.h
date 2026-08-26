@@ -10,6 +10,7 @@
 #include "events/take_ma_iron.h"
 #include "events/gimmie_copper.h"
 #include "events/rotate_placement.h"
+#include "events/toggle_machine.h"
 
 //Items
 #include "items/item_registry.h"
@@ -30,6 +31,7 @@ void registerEvents() {
     event_registry::registerEvent(std::make_shared<take_ma_iron>());
     event_registry::registerEvent(std::make_shared<gimmie_copper>());
     event_registry::registerEvent(std::make_shared<rotate_placement>());
+    event_registry::registerEvent(std::make_shared<toggle_machine>());
 }
 
 void registerItems() {

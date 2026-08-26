@@ -24,6 +24,12 @@ void updateSprites(float deltaTime) {
     game_state::player->update(deltaTime);
 }
 
+void updateMachines(float deltaTime) {
+    for (auto machine : game_state::machines) {
+        machine->update(deltaTime);
+    }
+}
+
 int main(int argc, char* argv[]) {
     (void)argc;
     (void)argv;
@@ -93,14 +99,17 @@ int main(int argc, char* argv[]) {
                 input_system::handleMouseMotion(event.motion.x, event.motion.y);
             if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
                 input_system::handleMouseButton(event.button.button, event.button.x, event.button.y);
+            if (event.type == SDL_EVENT_MOUSE_BUTTON_UP)
+                input_system::handleMouseButtonUp(event.button.button, event.button.x, event.button.y);
         }
 
         if (!game_state::paused) {
             input_system::handleMovement(game_state::player, deltaTime);
             updateSprites(deltaTime);
+            updateMachines(deltaTime);
         }
 
-        layer_manager::render();
+        layer_manager::render(deltaTime);
         SDL_RenderPresent(game_state::renderer);
     }
 

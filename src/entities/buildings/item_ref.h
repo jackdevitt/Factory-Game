@@ -2,7 +2,7 @@
 
 #include <string>
 
-struct ItemCost {
+struct ItemRef {
     std::string itemId;
     int amount;
 };

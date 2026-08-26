@@ -17,7 +17,15 @@ struct Layer {
         (void)args;
     }
 
+    virtual void onFocusGained(float mouseX, float mouseY) {}
+
+    virtual void onFocusLost() {}
+
     virtual void handleMouseMotion(float mouseX, float mouseY) {}
 
     virtual void handleMouseButton(Uint8 button, float mouseX, float mouseY) {}
+
+    virtual void handleMouseButtonUp(Uint8 button, float mouseX, float mouseY) {}
+
+    virtual void update(float deltaTime) {}
 };

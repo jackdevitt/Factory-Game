@@ -15,6 +15,12 @@
 
 class PlacementLayer : public Layer {
 public:
+
+    float lastMouseTileX = 0.0f; 
+    float lastMouseTileY = 0.0f;
+    float lastMouseScreenX = 0.0f;
+    float lastMouseScreenY = 0.0f;
+
     PlacementLayer() {
         order = 4;
     }
@@ -58,11 +64,10 @@ public:
         canPlace = false;
     }
 
-    void rotate() {
-        if (hologram) hologram->rotate();
-    }
-
     void handleMouseMotion(float mouseX, float mouseY) override {
+        lastMouseScreenX = mouseX;
+        lastMouseScreenY = mouseY;
+
         SDL_FPoint worldPos = screenToWorld(
             mouseX, mouseY,
             game_state::player->tileX, game_state::player->tileY
@@ -70,11 +75,18 @@ public:
         updateHologram(worldPos.x, worldPos.y);
     }
 
+    void rotate() {
+        if (!hologram) return;
+        hologram->rotate();
+        updateHologram(lastMouseTileX, lastMouseTileY);
+    }
+
     void updateHologram(float mouseTileX, float mouseTileY) {
         if (!hologram) return;
 
-        hologram->tileX = std::round(mouseTileX);
-        hologram->tileY = std::round(mouseTileY);
+        SDL_FPoint offset = hologram->getPlacementOffset();
+        hologram->tileX = std::round(mouseTileX) + offset.x;
+        hologram->tileY = std::round(mouseTileY) + offset.y;
         hologram->calculateDepth();
 
         canPlace = getPlacementBlockReason(hologram->tileX, hologram->tileY).empty();
@@ -99,16 +111,32 @@ public:
 
         building* placed = hologram;
 
-        game_state::map.items.push_back(placed);
+        game_state::map.registerItem(placed);
 
-        for (const auto& itemCost : placed->cost) {
-            game_state::inventory.removeItem(itemCost.itemId, itemCost.amount);
+        for (const auto& ItemRef : placed->cost) {
+            game_state::inventory.removeItem(ItemRef.itemId, ItemRef.amount);
         }
 
         hologram = building_registry::create(currentId, coordinate{ placed->tileX, placed->tileY });
+        if (Machine* machinePlaced = dynamic_cast<Machine*>(placed)) {
+            game_state::machines.push_back(machinePlaced);
+        }
+        
+        hologram->setOrientation(placed->orientation);
+
         canPlace = false;
 
         return true;
+    }
+
+    void update(float deltaTime) override {
+        if (!hologram) return;
+
+        SDL_FPoint worldPos = screenToWorld(
+            lastMouseScreenX, lastMouseScreenY,
+            game_state::player->tileX, game_state::player->tileY
+        );
+        updateHologram(worldPos.x, worldPos.y);
     }
 
     void render() override {
@@ -176,7 +204,7 @@ private:
         float iconY  = WINDOW_HEIGHT - bottomMargin - iconSize;
 
         float x = startX;
-        for (const auto& itemCost : cost) {
+        for (const auto& ItemRef : cost) {
             SDL_FRect iconRect = { x, iconY, iconSize, iconSize };
 
             SDL_SetRenderDrawColor(renderer, 20, 20, 20, 220);
@@ -184,7 +212,7 @@ private:
             SDL_SetRenderDrawColor(renderer, 150, 150, 150, 255);
             SDL_RenderRect(renderer, &iconRect);
 
-            std::string iconKey = itemCost.itemId;
+            std::string iconKey = ItemRef.itemId;
             if (sprite_registry::has(iconKey)) {
                 const SpriteData& data = sprite_registry::get(iconKey);
                 if (data.texture) {
@@ -206,15 +234,15 @@ private:
             }
 
             int total = 0;
-            auto it = game_state::inventory.itemMap.find(itemCost.itemId);
+            auto it = game_state::inventory.itemMap.find(ItemRef.itemId);
             if (it != game_state::inventory.itemMap.end()) {
                 total = it->second.total;
             }
 
-            bool afford = total >= itemCost.amount;
+            bool afford = total >= ItemRef.amount;
             SDL_Color color = afford ? SDL_Color{80, 220, 80, 255} : SDL_Color{220, 60, 60, 255};
 
-            std::string label = std::to_string(total) + "/" + std::to_string(itemCost.amount);
+            std::string label = std::to_string(total) + "/" + std::to_string(ItemRef.amount);
             float textCenterX = iconRect.x + iconSize / 2.0f;
             float textCenterY = iconY + iconSize + textGap + 8.0f;
 
@@ -222,6 +250,19 @@ private:
 
             x += iconSize + padding;
         }
+    }
+
+    static SDL_FRect footprintBox(const entity* e) {
+        float w = e->footprintTiles.x * e->hitboxScalar.x;
+        float h = e->footprintTiles.y * e->hitboxScalar.y;
+        float x = e->tileX - w + e->hitboxTransform.x;
+        float y = e->tileY - h + 0.5f + e->hitboxTransform.y;
+        return { x, y, w, h };
+    }
+
+    static bool boxesOverlap(const SDL_FRect& a, const SDL_FRect& b) {
+        return a.x < b.x + b.w && a.x + a.w > b.x &&
+               a.y < b.y + b.h && a.y + a.h > b.y;
     }
 
     std::string getPlacementBlockReason(float tX, float tY) const {
@@ -233,27 +274,17 @@ private:
             return "Not enough resources";
         }
 
-        float hw = hologram->footprintTiles.x * hologram->hitboxScalar.x;
-        float hh = hologram->footprintTiles.y * hologram->hitboxScalar.y;
-        float hx = tX - hw + hologram->hitboxTransform.x;
-        float hy = tY - hh + 0.5f + hologram->hitboxTransform.y;
+        SDL_FRect a = footprintBox(hologram);
 
-        SDL_FRect a = { hx, hy, hw, hh };
+        if (game_state::player && boxesOverlap(a, footprintBox(game_state::player))) {
+            return "Player is in the way";
+        }
 
         for (entity* other : game_state::map.items) {
             if (other == hologram) continue;
             if (other->collision == CollisionType::None) continue;
 
-            float ow = other->footprintTiles.x * other->hitboxScalar.x;
-            float oh = other->footprintTiles.y * other->hitboxScalar.y;
-            float ox = other->tileX - ow + other->hitboxTransform.x;
-            float oy = other->tileY - oh + 0.5f + other->hitboxTransform.y;
-
-            SDL_FRect b = { ox, oy, ow, oh };
-
-            bool overlap = a.x < b.x + b.w && a.x + a.w > b.x &&
-                        a.y < b.y + b.h && a.y + a.h > b.y;
-            if (overlap) {
+            if (boxesOverlap(a, footprintBox(other))) {
                 return "Space is occupied";
             }
         }

@@ -3,10 +3,23 @@
 
 enum class PanelSide { Full, Left, Right };
 
+struct SlotRef {
+    Inventory* inventory = nullptr;
+    int index = -1;
+
+    bool isValid() const {
+        return inventory != nullptr && index != -1;
+    }
+};
+
 struct Panel {
     virtual ~Panel() = default;
 
     virtual void draw(SDL_Renderer* r, const SDL_FRect& contentArea, Uint8 button, float mouseX, float mouseY, PanelSide side) = 0;
+
+    virtual SlotRef findSlot(const SDL_FRect& contentArea, PanelSide side, float mouseX, float mouseY) {
+        return SlotRef{nullptr, -1};
+    }
 
 protected:
 

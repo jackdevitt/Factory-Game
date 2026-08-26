@@ -1,14 +1,14 @@
-// File: src/core/game_state.h
 #pragma once
-
 #include <SDL3/SDL.h>
 #include "entities/player.h"
 #include "world/map.h"
 #include "config.h"
 #include "systems/inventory_system.h"
-
 #include <unordered_map>
 #include <string>
+
+class Machine;
+class Conveyor;
 
 enum class LevelTransitionPhase {
     None,
@@ -35,15 +35,15 @@ struct LevelTransition {
 namespace game_state {
     inline SDL_Window* window = nullptr;
     inline SDL_Renderer* renderer = nullptr;
-
     inline bool running = true;
     inline bool paused = false;
-
     inline Player* player = nullptr;
     inline Map map;
     inline LevelTransition transition;
     inline Inventory inventory{INVENTORY_CAPACITY};
     inline bool wasInExitZone = false;
-
     inline std::unordered_map<std::string, SDL_Keycode> keySettings;
+
+    inline std::vector<Machine*> machines;
+    inline std::vector<Conveyor*> conveyors;
 }

@@ -22,6 +22,8 @@ set(SOURCES
 
     # Systems
     src/systems/level_system.cpp
+
+    src/world/map.cppwa
 )
 
 # === SDL3 ===

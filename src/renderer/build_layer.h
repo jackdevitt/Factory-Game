@@ -291,7 +291,7 @@ private:
         return items;
     }
 
-    std::string formatCost(const std::vector<ItemCost>& cost) const {
+    std::string formatCost(const std::vector<ItemRef>& cost) const {
         std::ostringstream oss;
         for (size_t i = 0; i < cost.size(); ++i) {
             if (i > 0) oss << ", ";

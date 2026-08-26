@@ -23,6 +23,8 @@ namespace layer_manager {
 
     inline Layer* activeLayer = &mainLayer;
 
+    inline float mouseXPos, mouseYPos;
+
     inline std::unordered_map<std::string, Layer*>& getLookup() {
         static std::unordered_map<std::string, Layer*> lookup = {
             { "main",      &mainLayer      },
@@ -55,12 +57,19 @@ namespace layer_manager {
     }
 
     inline void findActiveLayer() {
+        Layer* previous = activeLayer;
+ 
         std::vector<Layer*> layers = getRenderOrder();
         for (auto it = layers.rbegin(); it != layers.rend(); ++it) {
             if ((*it)->isShown) {
                 activeLayer = *it;
                 break;
             }
+        }
+ 
+        if (activeLayer != previous) {
+            if (previous) previous->onFocusLost();
+            if (activeLayer) activeLayer->onFocusGained(mouseXPos, mouseYPos);
         }
     }
 
@@ -94,18 +103,29 @@ namespace layer_manager {
         }
     }
 
-    inline void render() {
+    inline void render(float deltaTime) {
         for (Layer* layer : getRenderOrder()) {
             if (layer->isShown) {
+                layer->update(deltaTime);
                 layer->render();
             }
         }
+    }
+
+    inline void handleMouseMotion(float mouseX, float mouseY) {
+        mouseXPos = mouseX;
+        mouseYPos = mouseY;
+        activeLayer->handleMouseMotion(mouseX, mouseY);
     }
 
     inline bool wireLayers = [] {
         buildLayer.onSelect = [](const std::string& id) {
             event_registry::invoke("toggle_build");
             event_registry::invoke("toggle_placement", (void*)&id);
+        };
+
+        mainLayer.onMachineSelected = [](Machine* machine) {
+            event_registry::invoke("toggle_machine", (void*)machine);
         };
 
         return true;

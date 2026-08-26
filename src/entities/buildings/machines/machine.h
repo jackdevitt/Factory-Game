@@ -1,8 +1,10 @@
 // File: src/entities/buildings/machines/machine.h
 #pragma once
 #include "entities/buildings/building.h"
+#include "entities/buildings/conveyor.h"
 #include "systems/inventory_system.h"
-#include "systems/power_grid.h"
+#include "math/coordinate.h"
+#include "core/game_state.h"
 #include <algorithm>
 #include <vector>
 #include <string>
@@ -10,31 +12,18 @@
 class Machine : public building {
 public:
     
-    enum class PowerType {
-        None,
-        Crank, 
-        Electricity
-    };
 
     struct Recipe {
-        std::vector<ItemCost> inputs;
-        std::vector<ItemCost> outputs;
+        std::vector<ItemRef> inputs;
+        std::vector<ItemRef> outputs;
         float workload = 0.0f;
     };
 
     std::string group;
-    std::vector<ItemCost> cost;
+    std::vector<ItemRef> cost;
     std::string displayName;
 
-    PowerType powerType = PowerType::None;
-
-    int inputSlots = 0;
-    int outputSlots = 0;
-
-    float powerConsumptionRate = 0.0f;
     float workloadPerSecond = 0.0f;
-
-    float batteryCapacity = 0.0f;
 
     std::vector<Recipe> recipes;
 
@@ -44,84 +33,87 @@ public:
     float workloadApplied = 0.0f;
     const Recipe* activeRecipe = nullptr;
 
-    bool isPowered = false;
-    bool isStalled = false;
-
-    float batteryCharge = 0.0f;
-
     Machine(
-        const std::string& id, const std::string& display, const std::string& group, std::vector<ItemCost> cost, 
-        coordinate tile, PowerType power, int input, int output, float pcr, float wps, float bc, 
-        std::vector<Recipe> recipeList)
+        const std::string& id, const std::string& display, const std::string& group, std::vector<ItemRef> cost, 
+        coordinate tile, int input, int output, float wps, std::vector<Recipe> recipeList)
         : building(id, display, group, std::move(cost), tile),
           displayName(display),
-          powerType(power),
-          inputSlots(input),
-          outputSlots(output),
-          powerConsumptionRate(pcr),
           workloadPerSecond(wps),
-          batteryCapacity(bc),
           recipes(std::move(recipeList)),
-          inputInventory(input),
-          outputInventory(output) {}
+          inputInventory(input, true),
+          outputInventory(output, false) {}
 
 
-    void update(float dt) {
+    void update(float deltaTime) {
         if (!activeRecipe) {
             activeRecipe = findMatchingRecipe();
         }
 
         if (!activeRecipe) {
-            isPowered = false;
-            isStalled = false;
             return;
         }
 
-        isPowered = tryDrawPower(dt);
-        isStalled = !isPowered;
-        if (!isPowered) return;
+        for (ItemRef inputRequirement : activeRecipe->inputs) {
+            if (!inputInventory.hasItem(inputRequirement.itemId, inputRequirement.amount)) {
+                activeRecipe = nullptr;
+                return;
+            }
+        }
 
-        workloadApplied += workloadPerSecond * dt;
+        workloadApplied += workloadPerSecond * deltaTime;
         if (workloadApplied >= activeRecipe->workload) {
             completeActiveRecipe();
         }
     }
 
-    // Called by MachinePanel (or any input-handling code) when the player
-    // winds a hand crank. No-op for machines that aren't Crank-powered.
-    void addCrankCharge(float amount) {
-        if (powerType != PowerType::Crank) return;
-        batteryCharge = std::min(batteryCharge + amount, batteryCapacity);
+    void tryPushOutput(Map& map) {
+        coordinate fwd = orientationOffset(orientation);
+        entity* ahead = map.getEntityAt(static_cast<int>(tileX) + fwd.x, static_cast<int>(tileY) + fwd.y);
+        Conveyor* belt = dynamic_cast<Conveyor*>(ahead);
+        if (!belt || !belt->hasRoomAtBack()) return;
+
+        for (int i = 0; i < outputInventory.capacity; ++i) {
+            auto slot = outputInventory.itemAt(i);
+            if (!slot.has_value()) continue;
+
+            auto singleItem = item_registry::create((*slot)->id);
+            if (!singleItem) return;
+            singleItem->quantity = 1;
+
+            outputInventory.removeFromSlot(i, 1);
+            belt->beltItems.push_back({ singleItem, 0.0f });
+            return; // one item per tick is plenty
+        }
+    }
+
+    void tryPullInput(Map& map) {
+        coordinate fwd = orientationOffset(orientation);
+        coordinate back = { -fwd.x, -fwd.y };
+        entity* behind = map.getEntityAt(static_cast<int>(tileX) + back.x, static_cast<int>(tileY) + back.y);
+        Conveyor* belt = dynamic_cast<Conveyor*>(behind);
+        if (!belt || belt->beltItems.empty()) return;
+
+        coordinate beltFwd = orientationOffset(belt->orientation);
+        if (beltFwd.x != fwd.x || beltFwd.y != fwd.y) return;
+
+        auto& front = belt->beltItems.front();
+        if (front.distance < 1.0f) return;
+
+        std::vector<ItemRef> asRef{ ItemRef{ front.item->id, front.item->quantity } };
+        if (inputInventory.canAcceptItems(asRef)) {
+            inputInventory.addItem(front.item->id, front.item->quantity);
+            belt->beltItems.pop_front();
+        }
     }
 
 private:
     const Recipe* findMatchingRecipe() const {
         for (const auto& r : recipes) {
-            if (inputInventory.hasItems(r.inputs)) return &r;
+            if (inputInventory.hasItems(r.inputs) && outputInventory.canAcceptItems(r.outputs)) {
+                return &r;
+            }
         }
         return nullptr;
-    }
-
-    bool tryDrawPower(float dt) {
-        switch (powerType) {
-            case PowerType::None:
-                return true;
-
-            case PowerType::Crank: {
-                float needed = powerConsumptionRate * dt;
-                if (batteryCharge >= needed) {
-                    batteryCharge -= needed;
-                    return true;
-                }
-                return false;
-            }
-
-            case PowerType::Electricity: {
-                float needed = powerConsumptionRate * dt;
-                return power_grid::tryConsume(needed);
-            }
-        }
-        return false;
     }
 
     void completeActiveRecipe() {
@@ -132,7 +124,6 @@ private:
             outputInventory.addItem(out.itemId, out.amount);
         }
         workloadApplied = 0.0f;
-        activeRecipe = nullptr; // re-evaluate next update, in case the
-                                 // same recipe's inputs are still present
+        activeRecipe = nullptr;
     }
 };

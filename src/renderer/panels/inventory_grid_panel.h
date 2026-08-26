@@ -9,7 +9,8 @@
 
 struct InventoryGridPanel : Panel {
     void draw(SDL_Renderer* r, const SDL_FRect& contentArea, Uint8 button, float mouseX, float mouseY, PanelSide side) override {
-        SDL_FRect bounds = resolveBounds(contentArea, side);
+        Layout layout = computeLayout(contentArea, side);
+        const SDL_FRect& bounds = layout.bounds;
 
         SDL_SetRenderDrawColor(r, 18, 18, 22, 235);
         SDL_RenderFillRect(r, &bounds);
@@ -17,24 +18,18 @@ struct InventoryGridPanel : Panel {
         SDL_RenderRect(r, &bounds);
 
         const int totalSlots = game_state::inventory.capacity;
-        const float padding = 10.0f;
-        const float slotTarget = 95.0f;
-
-        int maxCols = std::max(1, (int)((bounds.w - padding) / (slotTarget + padding)));
-        const float slotSize = (bounds.w - padding * (maxCols + 1)) / maxCols;
 
         for (int i = 0; i < totalSlots; ++i) {
-            int col = i % maxCols;
-            int row = i / maxCols;
+            int col = i % layout.maxCols;
+            int row = i / layout.maxCols;
 
-            float x = bounds.x + padding + col * (slotSize + padding);
-            float y = bounds.y + padding + row * (slotSize + padding);
-            if (y + slotSize > bounds.y + bounds.h) break;
+            float x = bounds.x + padding + col * (layout.slotSize + padding);
+            float y = bounds.y + padding + row * (layout.slotSize + padding);
+            if (y + layout.slotSize > bounds.y + bounds.h) break;
 
-            SDL_FRect slot = { x, y, slotSize, slotSize };
-            bool hovered = mouseX >= x && mouseX <= x + slotSize &&
-                           mouseY >= y && mouseY <= y + slotSize;
-
+            SDL_FRect slot = { x, y, layout.slotSize, layout.slotSize };
+            bool hovered = mouseX >= x && mouseX <= x + layout.slotSize &&
+                           mouseY >= y && mouseY <= y + layout.slotSize;
             const auto& slotData = game_state::inventory.slots[i];
             bool occupied = slotData.has_value();
 
@@ -51,13 +46,52 @@ struct InventoryGridPanel : Panel {
                 auto& sprite = sprite_registry::get(item->id);
                 if (sprite.texture) {
                     float pad = 6.0f;
-                    SDL_FRect spriteRect = { x + pad, y + pad, slotSize - pad * 2, slotSize - pad * 2 };
+                    SDL_FRect spriteRect = { x + pad, y + pad, layout.slotSize - pad * 2, layout.slotSize - pad * 2 };
                     SDL_RenderTexture(r, sprite.texture, nullptr, &spriteRect);
                 }
                 std::string qtyText = "x" + std::to_string(item->quantity);
                 font_registry::drawTextRight(r, "ui_small", qtyText,
-                    x + slotSize - 4.0f, y + slotSize - 4.0f);
+                    x + layout.slotSize - 4.0f, y + layout.slotSize - 4.0f);
             }
         }
+    }
+
+
+    SlotRef findSlot(const SDL_FRect& contentArea, PanelSide side, float mouseX, float mouseY) override {
+        Layout layout = computeLayout(contentArea, side);
+        const SDL_FRect& bounds = layout.bounds;
+
+        if (mouseX < bounds.x + padding || mouseY < bounds.y + padding) return SlotRef{nullptr, -1};
+
+        int col = static_cast<int>((mouseX - bounds.x - padding) / (layout.slotSize + padding));
+        int row = static_cast<int>((mouseY - bounds.y - padding) / (layout.slotSize + padding));
+        if (col < 0 || col >= layout.maxCols || row < 0) return SlotRef{nullptr, -1};
+
+        float cellX = bounds.x + padding + col * (layout.slotSize + padding);
+        float cellY = bounds.y + padding + row * (layout.slotSize + padding);
+        if (mouseX > cellX + layout.slotSize || mouseY > cellY + layout.slotSize) return SlotRef{nullptr, -1};
+
+        int index = row * layout.maxCols + col;
+        if (index < 0 || index >= game_state::inventory.capacity) return SlotRef{nullptr, -1};
+        if (cellY + layout.slotSize > bounds.y + bounds.h) return SlotRef{nullptr, -1};
+
+        return SlotRef{&game_state::inventory, index};
+    }
+
+private:
+    static constexpr float padding = 10.0f;
+    static constexpr float slotTarget = 95.0f;
+
+    struct Layout {
+        SDL_FRect bounds;
+        int maxCols;
+        float slotSize;
+    };
+
+    Layout computeLayout(const SDL_FRect& contentArea, PanelSide side) const {
+        SDL_FRect bounds = resolveBounds(contentArea, side);
+        int maxCols = std::max(1, (int)((bounds.w - padding) / (slotTarget + padding)));
+        float slotSize = (bounds.w - padding * (maxCols + 1)) / maxCols;
+        return { bounds, maxCols, slotSize };
     }
 };

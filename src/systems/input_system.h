@@ -20,11 +20,15 @@ public:
     }
 
     static void handleMouseMotion(float mouseX, float mouseY) {
-        layer_manager::activeLayer->handleMouseMotion(mouseX, mouseY);
+        layer_manager::handleMouseMotion(mouseX, mouseY);
     }
 
     static void handleMouseButton(Uint8 button, float mouseX, float mouseY) {
         layer_manager::activeLayer->handleMouseButton(button, mouseX, mouseY);
+    }
+
+    static void handleMouseButtonUp(Uint8 button, float mouseX, float mouseY) {
+        layer_manager::activeLayer->handleMouseButtonUp(button, mouseX, mouseY);
     }
 
     static void handleMovement(Player* player, float deltaTime) {

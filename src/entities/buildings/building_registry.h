@@ -1,6 +1,6 @@
 #pragma once
 
-#include "item_cost.h"
+#include "item_ref.h"
 #include "math/coordinate.h"
 #include <functional>
 #include <unordered_map>
@@ -14,7 +14,7 @@ struct BuildingInfo {
                              // what sprite_registry lookups should use.
     std::string displayName;
     std::string group;
-    std::vector<ItemCost> cost;
+    std::vector<ItemRef> cost;
     std::function<building*(coordinate)> factory;
 };
 

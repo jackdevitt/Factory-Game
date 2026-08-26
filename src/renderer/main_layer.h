@@ -3,11 +3,13 @@
 #include "core/config.h"
 #include "math/iso_math.h"
 #include "entities/renderable.h"
+#include "entities/buildings/machines/machine.h"
 #include "assets/sprite/sprite_registry.h"
 #include "layer.h"
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <memory>
 #include <vector>
 #include <ostream>
@@ -17,6 +19,22 @@ struct MainLayer : Layer {
     MainLayer() {
         order = 0;
     }
+
+    std::function<void(Machine*)> onMachineSelected;
+    float mouseX = -1.0f;
+    float mouseY = -1.0f;
+    bool isFocused = true;
+
+    void onFocusGained(float mouseX, float mouseY) override {
+        isFocused = true;
+        this->mouseX = mouseX;
+        this->mouseY = mouseY;
+    }
+
+    void onFocusLost() override {
+        isFocused = false;
+    }
+
     void render() override {
 
         SDL_SetRenderDrawColor(game_state::renderer, 18, 18, 24, 255);
@@ -70,6 +88,11 @@ struct MainLayer : Layer {
             }
         }
 
+        Machine* hoveredMachine = nullptr;
+        if (isFocused) {
+            hoveredMachine = findHoveredMachine(mouseX, mouseY, cameraX, cameraY);
+        }
+
         std::vector<entity*> itemsToRender;
         for (auto& item : game_state::map.items) {
             itemsToRender.push_back(item);
@@ -89,6 +112,9 @@ struct MainLayer : Layer {
 
             for (auto* sprite : itemsToRender) {
                 sprite->draw(cameraX, cameraY);
+                if (sprite == hoveredMachine) {
+                    drawFootprintOutline(hoveredMachine, cameraX, cameraY);
+                }
             }
         }
 
@@ -122,7 +148,7 @@ struct MainLayer : Layer {
             float ph = game_state::player->footprintTiles.y * game_state::player->hitboxScalar.y;
             float px = game_state::player->tileX + 0.5f + game_state::player->hitboxTransform.x;
             float py = game_state::player->tileY + 0.5f + game_state::player->hitboxTransform.y;
-    
+
             auto SP = [&](float wx, float wy) -> SDL_FPoint {
                 SDL_FPoint p = worldToScreen(wx, wy, cameraX, cameraY);
                 return { p.x + WINDOW_WIDTH / 2.0f, p.y + WINDOW_HEIGHT / 2.0f };
@@ -157,5 +183,98 @@ struct MainLayer : Layer {
 
             SDL_SetRenderDrawBlendMode(game_state::renderer, SDL_BLENDMODE_NONE);
         }
+    }
+
+    void handleMouseButton(Uint8 button, float mouseX, float mouseY) override {
+        if (button != SDL_BUTTON_LEFT) return;
+
+        const float cameraX = game_state::player->tileX;
+        const float cameraY = game_state::player->tileY;
+
+        Machine* clicked = findHoveredMachine(mouseX, mouseY, cameraX, cameraY);
+        if (clicked && onMachineSelected) {
+            onMachineSelected(clicked);
+        }
+    }
+
+    void handleMouseMotion(float mouseX, float mouseY) override {
+        this->mouseX = mouseX;
+        this->mouseY = mouseY;
+    }
+
+private:
+    Machine* findHoveredMachine(float mouseX, float mouseY, float camX, float camY) const {
+        SDL_FPoint tile = screenToWorld(mouseX, mouseY, camX, camY);
+
+        for (entity* item : game_state::map.items) {
+            Machine* machine = dynamic_cast<Machine*>(item);
+            if (!machine) continue;
+
+            SDL_FRect box = footprintBox(machine);
+            if (tile.x >= box.x && tile.x <= box.x + box.w &&
+                tile.y >= box.y && tile.y <= box.y + box.h) {
+                return machine;
+            }
+        }
+        return nullptr;
+    }
+
+    static SDL_FRect footprintBox(const entity* e) {
+        float ix = e->tileX + 0.5f + e->hitboxTransform.x;
+        float iy = e->tileY + 0.5f + e->hitboxTransform.y;
+        float iw = e->footprintTiles.x * e->hitboxScalar.x;
+        float ih = e->footprintTiles.y * e->hitboxScalar.y;
+        return { ix - iw, iy - ih, iw, ih };
+    }
+
+    void drawFootprintOutline(const entity* e, float camX, float camY) const {
+        if (e == nullptr) return;
+        SDL_Renderer* r = game_state::renderer;
+        SDL_FRect box = footprintBox(e);
+
+        auto toScreen = [&](float wx, float wy) -> SDL_FPoint {
+            SDL_FPoint p = worldToScreen(wx, wy, camX, camY);
+            return { p.x + WINDOW_WIDTH / 2.0f, p.y + WINDOW_HEIGHT / 2.0f };
+        };
+
+        SDL_FPoint top   = toScreen(box.x,         box.y);
+        SDL_FPoint right = toScreen(box.x + box.w, box.y);
+        SDL_FPoint front = toScreen(box.x + box.w, box.y + box.h);
+        SDL_FPoint left  = toScreen(box.x,         box.y + box.h);
+
+        SDL_Color outlineColor = { 140, 180, 255, 255 };
+
+        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+        drawThickLine(r, right, front, kOutlineThickness, outlineColor);
+        drawThickLine(r, front, left,  kOutlineThickness, outlineColor);
+        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
+    }
+
+    static constexpr float kOutlineThickness = 2.5f;
+
+    static void drawThickLine(SDL_Renderer* r, SDL_FPoint a, SDL_FPoint b,
+                               float thickness, SDL_Color color) {
+        float dx = b.x - a.x;
+        float dy = b.y - a.y;
+        float len = std::sqrt(dx * dx + dy * dy);
+        if (len < 0.0001f) return;
+
+        float nx = -dy / len * (thickness / 2.0f);
+        float ny =  dx / len * (thickness / 2.0f);
+
+        SDL_FColor c = {
+            color.r / 255.0f, color.g / 255.0f,
+            color.b / 255.0f, color.a / 255.0f
+        };
+
+        SDL_Vertex verts[4] = {
+            { { a.x + nx, a.y + ny }, c, { 0, 0 } },
+            { { a.x - nx, a.y - ny }, c, { 0, 0 } },
+            { { b.x - nx, b.y - ny }, c, { 0, 0 } },
+            { { b.x + nx, b.y + ny }, c, { 0, 0 } },
+        };
+        int indices[6] = { 0, 1, 2, 0, 2, 3 };
+
+        SDL_RenderGeometry(r, nullptr, verts, 4, indices, 6);
     }
 };
